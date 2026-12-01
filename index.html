@@ -1068,6 +1068,9 @@ img{-webkit-user-drag:none;user-select:none}
 .mvro .pp-b,.mvro .gc,.mvro .pp-l,.mvro .ck2,.mvro .atl,.mvro .pc2{pointer-events:none}
 .mvro .pp-b{opacity:.45;filter:saturate(.4)}
 .mvro .pp-l,.mvro .atl,.mvro .pc2{display:none}
+.mv-back{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;margin-bottom:10px;padding:12px 14px;border-radius:14px;background:var(--hero);color:var(--hero-ink);font:700 15px var(--font)}
+.mv-back:active{transform:scale(.98)}
+.ib2.ia{width:auto;padding:0 10px;background:var(--brass);color:#fff;font:800 12.5px var(--font)}
 .days{display:flex;gap:6px;flex-wrap:wrap}
 .days .pk{min-width:48px;text-align:center}
 .me-row{display:flex;gap:12px;align-items:center}
@@ -1711,7 +1714,7 @@ async function handlePhotos(files){
     }catch(e){ toast("Não foi possível usar essa foto"); }
     F.up--; if(S.form===F) refreshSheet();
   }
-  if(F.mode==="new" && CFG.IA_WEBHOOK_URL && !F.aiDone) iaOrganize(F);
+  // IA só roda quando a pessoa aperta o botão ✦ IA
 }
 function fotosHTML(F, canAdd){
   const saved=(F.o.fotos||[]).map((f,i)=>'<button class="ft" data-act="foto" data-p="'+esc(f.path)+'" aria-label="Ver foto '+(i+1)+'">'+(fotoSrc(f.path)?'<img src="'+esc(fotoSrc(f.path))+'" alt="">':'<span class="ft-l"></span>')+(f.fase?'<i class="ft-fase">'+(f.fase==="antes"?"ANTES":"DEPOIS")+'</i>':'')+'</button>').join("");
@@ -1800,7 +1803,7 @@ function toggleVoice(){
   const r=new SR(); r.lang="pt-BR"; r.interimResults=true; r.continuous=false;
   const base=(F.raw||"").trim();
   r.onresult=e=>{ let t=""; for(const x of e.results) t+=x[0].transcript; F.raw=(base?base+" ":"")+t; applyRaw(F); const ta=document.getElementById("fRaw"); if(ta) ta.value=F.raw; };
-  r.onend=()=>{ F.rec=null; if(S.form===F){ refreshSheet(); if(CFG.IA_WEBHOOK_URL && (F.raw||"").trim()) iaOrganize(F); } };
+  r.onend=()=>{ F.rec=null; if(S.form===F){ refreshSheet(); } };
   r.onerror=e=>{ F.rec=null; if(e.error==="not-allowed"||e.error==="service-not-allowed") toast("Permita o microfone para falar com o app"); if(S.form===F) refreshSheet(); };
   F.rec=r; try{ r.start(); haptic(); }catch(e){ F.rec=null; } refreshSheet();
 }
@@ -2001,7 +2004,8 @@ function sheetCham(F){
   else if(F.aiRes) h+='<div style="margin-top:12px">'+iaResumo(F)+'</div>';
   h+='<div class="dt2"><label class="sr" for="fRaw">Detalhe</label><input id="fRaw" data-in="raw" placeholder="'+(F.rec?"Ouvindo… fale agora":"Detalhe (opcional)")+'" value="'+esc(F.raw||"")+'">'+
     '<label class="ib2" aria-label="Tirar foto"><input type="file" accept="image/*" capture="environment" data-photo="1" hidden>'+li("cam",18)+'</label>'+
-    '<button class="ib2'+(F.rec?" rec":"")+'" data-act="voice" aria-label="Falar">'+li("mic",18)+'</button></div>';
+    '<button class="ib2'+(F.rec?" rec":"")+'" data-act="voice" aria-label="Falar">'+li("mic",18)+'</button>'+
+    (CFG.IA_WEBHOOK_URL?'<button class="ib2 ia" data-act="ai" aria-label="Organizar com IA"'+(F.aiBusy?" disabled":"")+'>'+(F.aiBusy?'<span class="spin"></span>':'✦ IA')+'</button>':'')+'</div>';
   const tecs=tecnicosDaUnidade(), pb=PROBS.find(p=>p.k===F.prob), dest=pb?((tecs.find(e=>e.cats.includes(pb.c))||tecs[0]||{}).nome||""):"";
   const pronto=F.local&&F.prob&&F.estado&&!(F.up>0);
   h+='</div><div class="bar2"><button class="b2 go big" data-act="chamSend"'+(pronto?"":" disabled")+'>'+(F.up>0?'<span class="spin"></span> Carregando foto':li("mega",18,"#fff")+(pronto?'Enviar'+(dest?' para '+esc(first(dest)):''):(!F.local?'Escolha onde é':'Escolha o que aconteceu')))+'</button></div>';
@@ -2062,6 +2066,7 @@ const LI={
  cam:'<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/>',
  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
  chev:'<path d="m9 6 6 6-6 6"/>',
+ back:'<path d="m15 6-6 6 6 6"/>',
  image:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 17 5-4.5 4 3.5 2.5-2 5 3.5"/>',
  file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
@@ -2265,13 +2270,13 @@ function agrupar(tasks){
 function cardGrupo(G){
   const t=todayStr(), o0=G.itens[0];
   const feitas=S.os.filter(o=>o.status==="concluida"&&o.concluidoEm&&localDate(o.concluidoEm)===t&&ehDe(o,S.me)&&!isCancel(o)&&grupoKey(o)===G.key&&(o.local||"").startsWith("S:"));
-  const total=G.itens.length+feitas.length, nx=G.itens.find(o=>o.status==="andamento")||G.itens[0];
+  const sel=(S.grpSel||{})[G.key], total=G.itens.length+feitas.length, nx=G.itens.find(o=>o.id===sel)||G.itens.find(o=>o.status==="andamento")||G.itens[0];
   const urg=G.itens.some(o=>urgOf(o.prioridade)===1), late=G.itens.some(o=>sem(o).k==="r");
-  const chips=feitas.map(o=>'<span class="gc ok">'+li("check",12,"currentColor",3)+o.local.slice(2)+'</span>').join("")+G.itens.map(o=>'<button class="gc'+(o===nx?" nx":"")+'" data-act="grpDone" data-id="'+o.id+'" aria-label="Marcar suíte '+o.local.slice(2)+' como pronta">'+o.local.slice(2)+'</button>').join("");
+  const chips=feitas.map(o=>'<span class="gc ok">'+li("check",12,"currentColor",3)+o.local.slice(2)+'</span>').join("")+G.itens.map(o=>'<button class="gc'+(o===nx?" nx":"")+'" data-act="grpSel" data-k="'+esc(G.key)+'" data-id="'+o.id+'" aria-label="Escolher a suíte '+o.local.slice(2)+'" aria-pressed="'+(o===nx)+'">'+o.local.slice(2)+'</button>').join("");
   return '<div class="pp t-'+cor(o0)+'"><div class="pp-h"><span class="pp-i">'+catIcon(o0.categoria,22)+'</span><span class="pp-t"><b>'+esc(semSuite(o0.titulo)||o0.titulo)+'</b><span>'+G.itens.length+' suítes · '+feitas.length+' de '+total+' feitas</span></span>'+(urg?'<span class="tg tg-rs">URGENTE</span>':late?'<span class="tg tg-r">ATRASADA</span>':'')+'</div>'+
     '<div class="gcs">'+chips+'</div>'+
     '<button class="pp-b ok" data-act="grpDone" data-id="'+nx.id+'">'+li("check",20,"#fff",2.6)+' PRONTO NA SUÍTE '+esc(nx.local.slice(2))+'</button>'+
-    '<div class="pp-l" style="text-align:center">Fez outra antes? Toque no número dela acima.</div></div>';
+    '<div class="pp-l" style="text-align:center">Vai fazer outra suíte? Toque no número dela e depois no botão verde.</div></div>';
 }
 /* ===================== VISÃO DA MANUTENÇÃO (gerência) ===================== */
 function modoAtivo(){ return isChefe() && S.modo && S.modo.quem && S.tab==="painel"; }
@@ -2280,7 +2285,8 @@ function vModoTec(){
   const tecs=S.cfg.equipe.filter(e=>e.papel==="tecnico"&&(!(e.unidades||[]).length||e.unidades.includes(curUnit().id)));
   const opts='<option value="__eu"'+(meu?" selected":"")+'>Minhas tarefas</option>'+tecs.map(e=>'<option value="'+esc(e.nome)+'"'+(e.nome===alvo?" selected":"")+'>'+esc(e.nome)+'</option>').join("");
   const a=S.ativ.filter(ativOk).find(x=>x.nome===alvo||x.por===alvo);
-  let h='<div class="mv"><span class="mv-i">'+li("user",15)+'</span><label class="sr" for="mvSel">Ver tarefas de</label><select id="mvSel" class="mv-s" data-ch="modo">'+opts+'</select><button class="mv-x" data-act="modoSair">Sair</button></div>';
+  let h='<button class="mv-back" data-act="modoSair">'+li("back",18)+'<span>Voltar ao meu perfil</span></button>'+
+    '<div class="mv"><span class="mv-i">'+li("user",15)+'</span><label class="sr" for="mvSel">Ver tarefas de</label><select id="mvSel" class="mv-s" data-ch="modo">'+opts+'</select></div>';
   if(!meu) h+='<p class="mv-n">'+(a?'<i class="mv-on"></i>'+esc(first(alvo))+' está em '+esc(localLabel(a.local))+' desde '+fmtT(a.desde)+' · ':'')+'Só visualização. Toque numa tarefa para ver os detalhes.</p>';
   S.me=alvo; let corpo="";
   try{ corpo=vPaPum(); } finally { S.me=eu; }
@@ -3287,6 +3293,7 @@ const A = {
   hv(el){ S.hv=el.dataset.v; render(); },
   exportCsv(){ exportCsv(); },
   install(){ doInstall(); },
+  grpSel(el){ S.grpSel=S.grpSel||{}; S.grpSel[el.dataset.k]=el.dataset.id; haptic(); render(); },
   modoEntrar(){ const t=S.cfg.equipe.find(e=>e.papel==="tecnico"&&(!(e.unidades||[]).length||e.unidades.includes(curUnit().id)));
     S.modo={quem:t?t.nome:S.me}; try{ localStorage.setItem("luvman.modo",JSON.stringify(S.modo)); }catch(e){} S.tab="painel"; render(); window.scrollTo({top:0}); },
   modoSair(){ S.modo=null; try{ localStorage.removeItem("luvman.modo"); }catch(e){} render(); window.scrollTo({top:0}); },
@@ -3327,7 +3334,7 @@ const A = {
     o.numero=nextNum(); o.criadoEm=nowISO(); delete o._prazoAuto; o.status="triagem"; o.relatadoPor=S.me||""; o.responsavel=""; o.prazo="";
     const blobsIA=(F.pend0||[]).slice();
     hist(o,"Relatado com foto"); S.form=null; write("os",o); closeSheet(); ding(1); toast("Enviado para a gerência ✓", true);
-    if(!F.aiDone) iaDepois(o.id, blobsIA, raw); },
+    },
   pvNext(el){ const p=S.prev.find(x=>x.id===el.dataset.id); if(!p) return; const nx=pvProxima(p); if(!nx) return;
     S.form={type:"pvitens", id:p.id, sel:{[nx]:true}}; A.pvSave(); },
   lqPick(el){ const F=S.form; F.local=el.dataset.v; F.lq=""; haptic(); refreshSheet(); },
@@ -3464,7 +3471,7 @@ const A = {
     const {error}=await sb.auth.updateUser({password:a}); if(error){ toast(/different|same/i.test(error.message)?"Use uma senha diferente da atual":"Não foi possível trocar agora"); return; }
     closeSheet(); toast("Senha trocada", true); },
   copyLogin(el){ const p=S.cfg.equipe[+el.dataset.i]; if(p) copy(loginEmail(p.cpf)); },
-  tab(el){ S.tab=el.dataset.tab; render(); window.scrollTo({top:0}); },
+  tab(el){ if(S.modo && el.dataset.tab==="painel" && S.tab==="painel" && el.closest(".nav")){ A.modoSair(); return; } S.tab=el.dataset.tab; render(); window.scrollTo({top:0}); },
   new(){ if(S.role==="tecnico"){ openSheet({type:"fo", mode:"new", o:newOS({status:"triagem"}), raw:"", parsed:{}, pend:[], touched:{}}); return; }
     if(S.role==="recepcao"){ openSheet({type:"cham", mode:"new", o:newOS({status:"aberta"}), raw:"", parsed:{}, local:"", estado:"hoje"}); return; } if(!isChefe()){ openSheet({type:"rel", mode:"new", o:newOS({status:"triagem"}), raw:"", parsed:{}}); return; } openSheet({type:"os", mode:"new", o:newOS({}), raw:"", parsed:{}}); },
   newAt(el){ if(S.role==="recepcao"){ openSheet({type:"cham", mode:"new", o:newOS({status:"aberta"}), raw:"", parsed:{}, local:el.dataset.local, estado:"hoje"}); return; } const l=el.dataset.local; openSheet({type:"os", mode:"new", o:newOS(Object.assign({local:l}, isChefe()?{}:{status:"triagem"})), raw:"", parsed:{}, touched:{local:true}}); },
@@ -3675,6 +3682,8 @@ if("serviceWorker" in navigator && location.protocol==="https:") navigator.servi
     const login=document.getElementById("login"); if(login && !login.hidden && login.offsetParent!==null){ history.back(); return; }
     // 1) tela por cima aberta: fecha (foto/comparação voltam para a tela de antes)
     if(S.form){ try{ A.close(); }catch(e){ closeSheet(); } guarda(); return; }
+    // 1b) visão da manutenção: volta ao perfil do gerente
+    if(S.modo && S.tab==="painel"){ A.modoSair(); guarda(); return; }
     // 2) outra aba: volta para a inicial
     if(S.tab && S.tab!=="painel"){ S.tab="painel"; render(); window.scrollTo({top:0}); guarda(); return; }
     // 3) rolou a tela: sobe primeiro
