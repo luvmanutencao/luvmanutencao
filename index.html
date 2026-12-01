@@ -1071,6 +1071,25 @@ img{-webkit-user-drag:none;user-select:none}
 .mv-back{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;margin-bottom:10px;padding:12px 14px;border-radius:14px;background:var(--hero);color:var(--hero-ink);font:700 15px var(--font)}
 .mv-back:active{transform:scale(.98)}
 .ib2.ia{width:auto;padding:0 10px;background:var(--brass);color:#fff;font:800 12.5px var(--font)}
+.dev-l{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:6px;font:600 12.5px var(--font);color:var(--ink-3);padding:2px 2px;margin-top:-4px}
+.pp .dev-l{justify-self:start}
+.dev-l:active{color:var(--brass)}
+.dev{gap:0}
+.dv-g{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dv-g button{display:flex;align-items:center;gap:8px;min-height:52px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font:600 13px var(--font);color:var(--ink);text-align:left;cursor:pointer;line-height:1.25}
+.dv-g button svg{color:var(--brass);flex:none}
+.dv-g button.on{background:var(--hero);border-color:var(--hero);color:var(--hero-ink)} .dv-g button.on svg{color:var(--hero-ink)}
+.pv2{display:flex;gap:6px}
+.pv2 button{flex:1;height:40px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font:700 13px var(--font);border-radius:10px;cursor:pointer}
+.pv2 button.on{background:var(--hero);border-color:var(--hero);color:var(--hero-ink)}
+.devbox{border:1px solid color-mix(in srgb,var(--y) 40%,var(--line));background:var(--y-soft);border-radius:14px;padding:12px 14px;display:grid;gap:6px;margin-bottom:12px}
+.devbox-h{display:flex;align-items:center;gap:6px;color:var(--ink)} .devbox-h b{font-size:14.5px} .devbox-h span{margin-left:auto;font-size:12px;color:var(--ink-3)}
+.devbox-m{display:flex;align-items:center;gap:6px;font-weight:800;font-size:13.5px;color:var(--y)}
+.devbox-t{font-size:14px;color:var(--ink);font-style:italic}
+.devbox-p{font-size:12.5px;color:var(--ink-2)}
+.devchip{display:inline-block;margin-top:3px;font-size:11.5px;font-weight:700;color:var(--y);background:var(--y-soft);border-radius:7px;padding:2px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.devwait{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--y-soft);color:var(--ink-2);font-size:13px}
+.devwait svg{color:var(--y);flex:none}
 .days{display:flex;gap:6px;flex-wrap:wrap}
 .days .pk{min-width:48px;text-align:center}
 .me-row{display:flex;gap:12px;align-items:center}
@@ -2123,6 +2142,7 @@ function sheetTec(F){
   h+='<div class="kv2">'+[["Onde",localLabel(o.local)],[(o.ajudantes||[]).length?"Equipe":"Pedido por",(o.ajudantes||[]).length?quemTxt(o):quem],["Prazo",o.prazo?(diffDays(o.prazo)===0?"Hoje":fmtD(o.prazo)):"Sem prazo"],["Tempo previsto",o.tempo?fmtMin(o.tempo):"—"]].map(([k,v])=>'<div><span>'+k+'</span><b>'+esc(v)+'</b></div>').join("")+'</div>';
   if(o.descricao && o.descricao!==o.titulo) h+='<div class="tec-d">'+esc(o.descricao)+'</div>';
   if(o.checklist.length) h+='<div class="lbl2"><span>ETAPAS</span><span>'+o.checklist.filter(c=>c.ok).length+' de '+o.checklist.length+'</span></div><div class="et2">'+o.checklist.map((c,i)=>'<label class="'+(c.ok?"ok":"")+'"><input type="checkbox" data-act="ck" data-i="'+i+'"'+(c.ok?" checked":"")+'><span>'+esc(c.t)+'</span></label>').join("")+'</div>';
+  if(isOpen(o)&&o.status!=="triagem") h+=devLink(o);
   if(o.status==="andamento") h+='<div class="field"><label for="fSol">O que você fez? <span class="muted">(se quiser)</span></label><textarea id="fSol" class="inp" data-of="solucao" style="min-height:54px">'+esc(o.solucao)+'</textarea></div>';
   h+='<label class="tec-add"><input type="file" accept="image/*" capture="environment" data-photo="1" hidden>'+li("cam",17)+'Adicionar foto</label>';
   const B=(a,lab,cls,ico)=>'<button class="b2 '+cls+'" data-act="'+a+'">'+(ico||"")+lab+'</button>';
@@ -2168,6 +2188,7 @@ function cardPP(it){
     const tg=urgOf(o.prioridade)===1?'<span class="tg tg-rs">URGENTE</span>':sem(o).k==="r"?'<span class="tg tg-r">ATRASADA</span>':'';
     return '<div class="pp t-'+k+'"><div class="pp-h" data-act="open" data-id="'+o.id+'" role="button" tabindex="0"><span class="pp-i">'+catIcon(o.categoria,22)+'</span><span class="pp-t"><b>'+esc(o.titulo)+'</b><span>'+esc(localLabel(o.local))+(o.origem==="recepcao"?" · pedido da recepção":"")+((o.ajudantes||[]).length?" · com "+esc([o.responsavel].concat(o.ajudantes).filter(n=>n&&n!==S.me).map(first).join(", ")):"")+'</span></span>'+tg+'</div>'+
       (and?'<button class="pp-l" data-act="tvoltar" data-id="'+o.id+'">↩ Comecei sem querer · voltar para a fazer</button>':'')+
+      (S.role==="tecnico"&&!agu?devLink(o):'')+
       (agu?B("open",o.id,li("clock",19)+" ESPERANDO PEÇA","n"):and?B("tdone",o.id,li("check",20,"#fff",2.6)+" PRONTO","ok"):B("tstart",o.id,"▶ FAZER","go"))+'</div>'; }
   if(it.k==="rot"){ const r=it.r, ini=r.antesDepois&&r.ini&&r.ini[todayStr()];
     const btn = !r.antesDepois ? B("rotDone",r.id,li("check",20,"#fff",2.6)+" PRONTO","ok")
@@ -2327,6 +2348,8 @@ function vPaPum(){
   const sec=(key,ic,tit,arr,nomes,vazio)=>{ const c=conta(arr), open=!!S.ppOpen[key]&&arr.length, hot=c.r>0;
     return '<section class="ac'+(open?" open":"")+(hot?" hot":"")+'"><button class="ac-h" data-act="ppTog" data-v="'+key+'" aria-expanded="'+open+'"'+(arr.length?'':' disabled')+'><span class="ac-i">'+li(ic,20)+'</span><span class="ac-t"><b>'+tit+'</b><span>'+(arr.length?arr.length+(arr.length>1?" para fazer":" para fazer"):esc(vazio))+'</span></span><span class="ac-p">'+pills(c)+'</span>'+(arr.length?'<span class="ac-c">'+li("chev",18)+'</span>':'<span class="ac-ok">'+li("check",16,"currentColor",2.6)+'</span>')+'</button>'+
       (open?'<div class="ac-b">'+corpo(arr,nomes)+'</div>':'')+'</section>'; };
+  const devs=S.os.filter(o=>inUnit(o)&&o.status==="triagem"&&o.devolvida&&o.devolvida.por===S.me);
+  if(devs.length) h+='<div class="devwait">'+li("undo",15)+'<span><b>'+devs.length+(devs.length>1?" tarefas devolvidas":" tarefa devolvida")+'</b> esperando a gerência decidir</span></div>';
   h+='<div class="acs">';
   h+=sec("dem","wrench","Demandas",demItens,NOME,"Nenhuma demanda agora");
   h+=sec("rot","list","Rotina de hoje",rotItens,NOMEROT,d.rotFeitas.length?"Rotina de hoje feita":"Sem rotina para hoje");
@@ -2491,6 +2514,60 @@ function adFim(F, f){
   write("preventivas",q); closeSheet(); haptic();
   const id=q.id; toastUndo("Feito!", ()=>{ const x=S.prev.find(y=>y.id===id); if(!x) return; const z=clone(x); if(z.feitas) delete z.feitas[t]; write("preventivas",z); });
 }
+/* ===================== DEVOLVER PARA A GERÊNCIA ===================== */
+const MOTIVOS=[
+ {k:"peca", t:"Falta peça ou material", i:"wrench", ph:"Qual peça? Ex.: motor do portão, resistência do chuveiro"},
+ {k:"compra", t:"Precisa comprar ou autorizar", i:"file", ph:"O que precisa comprar e quanto custa, se souber"},
+ {k:"terceiro", t:"Precisa de outro profissional", i:"user", ph:"Ex.: eletricista, empresa do ar-condicionado"},
+ {k:"acesso", t:"Suíte ocupada / sem acesso", i:"door", ph:"Ex.: suíte com convidado o dia todo"},
+ {k:"tempo", t:"Não deu tempo hoje", i:"clock", ph:"Ex.: fiquei nas urgências da manhã"},
+ {k:"outro", t:"Outro motivo", i:"list", ph:"Explique o que aconteceu"}];
+const PREVS=[["hoje","Hoje",0],["amanha","Amanhã",1],["semana","Esta semana",5],["nsei","Não sei",null]];
+function motivoOf(k){ return MOTIVOS.find(m=>m.k===k)||MOTIVOS[MOTIVOS.length-1]; }
+function devTxt(d){ if(!d) return ""; const m=motivoOf(d.motivo); return m.t+(d.texto?": "+d.texto:""); }
+function devLink(o){ return '<button class="dev-l" data-act="devAbrir" data-id="'+o.id+'">'+li("undo",14)+(sem(o).k==="r"?'Atrasou? Não deu para fazer? Avise a gerência':'Não consigo fazer agora')+'</button>'; }
+function sheetDev(F){
+  const o=S.os.find(x=>x.id===F.id)||{}, m=F.motivo?motivoOf(F.motivo):null;
+  let h='<div class="sheet-h"><div><h2 id="shT">Não deu para fazer</h2><div class="sub" style="font-size:13px">'+esc(o.titulo||"")+(o.local?' · '+esc(localLabel(o.local)):'')+'</div></div><button class="close" data-act="close" aria-label="Fechar">×</button></div><div class="sheet-b dev">';
+  if(F.sending) return h+'<div class="ad-busy"><span class="spin"></span><b>Enviando para a gerência…</b></div></div>';
+  h+='<p class="ad-sub">A tarefa volta para a gerência avaliar, com o seu motivo. Ela decide o novo prazo ou se espera a peça.</p>';
+  h+='<div class="lbl2"><span>1 · POR QUE NÃO DEU?</span></div><div class="dv-g">'+MOTIVOS.map(x=>'<button class="'+(F.motivo===x.k?"on":"")+'" data-act="devMot" data-v="'+x.k+'">'+li(x.i,18)+'<span>'+esc(x.t)+'</span></button>').join("")+'</div>';
+  h+='<div class="lbl2"><span>2 · EXPLIQUE '+(F.motivo&&F.motivo!=="tempo"?"":"<i>(se quiser)</i>")+'</span></div>'+
+    '<div class="dt2" style="margin-top:0"><label class="sr" for="fRaw">Explique</label><input id="fRaw" data-in="raw" placeholder="'+esc(F.rec?"Ouvindo… fale agora":(m?m.ph:"Escreva ou fale"))+'" value="'+esc(F.raw||"")+'">'+
+    '<label class="ib2" aria-label="Tirar foto"><input type="file" accept="image/*" capture="environment" data-photo="1" hidden>'+li("cam",18)+'</label>'+
+    '<button class="ib2'+(F.rec?" rec":"")+'" data-act="voice" aria-label="Falar">'+li("mic",18)+'</button></div>';
+  if((F.pend||[]).length||F.up>0) h+='<div class="ch-extra">'+(F.pend||[]).map((p,i)=>'<div class="ft"><img src="'+esc(p.url)+'" alt=""><button class="ft-x" data-act="unpend" data-i="'+i+'" aria-label="Tirar foto">×</button></div>').join("")+Array.from({length:F.up||0}).map(()=>'<div class="ft"><span class="ft-l"></span></div>').join("")+'</div>';
+  h+='<div class="lbl2"><span>3 · QUANDO ACHA QUE DÁ PARA FAZER?</span></div><div class="pv2">'+PREVS.map(([k,l])=>'<button class="'+(F.prev===k?"on":"")+'" data-act="devPrev" data-v="'+k+'">'+l+'</button>').join("")+'</div>';
+  const pronto=F.motivo&&!(F.up>0)&&(F.motivo==="tempo"||(F.raw||"").trim()||(F.pend||[]).length);
+  h+='</div><div class="bar2"><button class="b2 go big" data-act="devEnviar"'+(pronto?"":" disabled")+'>'+li("undo",18,"#fff")+(pronto?'Enviar para a gerência':(!F.motivo?'Escolha o motivo':'Explique o motivo'))+'</button></div>';
+  return h;
+}
+async function devEnviar(){
+  const F=S.form; if(!F||F.sending) return; const o0=S.os.find(x=>x.id===F.id); if(!o0) return;
+  F.sending=true; refreshSheet();
+  const fotos=[];
+  try{ for(const p of (F.pend||[])){ const f=await uploadFoto(p.blob); f.fase="motivo"; S.urls[f.path]=p.url; fotos.push(f); } F.pend=[]; }
+  catch(e){ F.sending=false; refreshSheet(); toast("Sem internet para enviar a foto. Tente de novo."); return; }
+  const pv=PREVS.find(x=>x[0]===F.prev), o=clone(o0);
+  o.devolvida={motivo:F.motivo, texto:(F.raw||"").trim(), por:S.me||"", em:nowISO(), previsao:pv?pv[0]:"", previsaoData:pv&&pv[2]!=null?addDays(todayStr(),pv[2]):"", statusAntes:o0.status, fotos:fotos.map(f=>f.path)};
+  o.fotos=(o.fotos||[]).concat(fotos);
+  o.status="triagem";
+  hist(o,"↩ Devolvida para a gerência por "+(S.me||"técnico")+": "+devTxt(o.devolvida)+(pv?" · previsão: "+pv[1].toLowerCase():""));
+  S.form=null; write("os",o); closeSheet(); haptic();
+  const a=myAtiv(); if(a && a.local===o.local && !S.os.some(x=>x.id!==o.id&&inUnit(x)&&x.local===a.local&&x.status==="andamento"&&ehDe(x,S.me))) endWork(true);
+  toast("Enviado para a gerência ✓", true);
+}
+function devBox(o){
+  const d=o.devolvida; if(!d) return "";
+  const pv=PREVS.find(x=>x[0]===d.previsao), fs=(d.fotos||[]);
+  return '<div class="devbox"><div class="devbox-h">'+li("undo",16)+'<b>Devolvida por '+esc(first(d.por)||"técnico")+'</b><span>'+ago(d.em)+'</span></div>'+
+    '<div class="devbox-m">'+li(motivoOf(d.motivo).i,15)+esc(motivoOf(d.motivo).t)+'</div>'+
+    (d.texto?'<div class="devbox-t">“'+esc(d.texto)+'”</div>':'')+
+    (pv?'<div class="devbox-p">Previsão do técnico: <b>'+esc(pv[1])+'</b>'+(d.previsaoData?' ('+fmtD(d.previsaoData)+')':'')+'</div>':'')+
+    (fs.length?'<div class="fotos" style="margin-top:4px">'+fs.map(p=>'<button class="ft" data-act="foto" data-p="'+esc(p)+'">'+(fotoSrc(p)?'<img src="'+esc(fotoSrc(p))+'" alt="">':'<span class="ft-l"></span>')+'</button>').join("")+'</div>':'')+
+    (o.devolucoes&&o.devolucoes.length?'<div class="devbox-p">Já foi devolvida '+o.devolucoes.length+(o.devolucoes.length>1?" vezes":" vez")+' antes.</div>':'')+'</div>';
+}
+function devArquiva(o, txt){ if(!o.devolvida) return; o.devolucoes=(o.devolucoes||[]).concat([Object.assign({}, o.devolvida, {decisao:txt, decididoEm:nowISO(), decididoPor:S.me||""})]); delete o.devolvida; }
 /* ===================== OS ===================== */
 function nextNum(){ return S.os.filter(inUnit).reduce((m,o)=>Math.max(m,o.numero||0),0)+1; }
 function newOS(extra){
@@ -2869,7 +2946,8 @@ function sheetGuia(F){
 function triCard(o){
   const ph=o.fotos?.[0]; const src=ph?fotoSrc(ph.path):"";
   return '<button class="tri" data-act="open" data-id="'+o.id+'"><span class="tri-i">'+(ph?(src?'<img src="'+esc(src)+'" alt="">':'<span class="ft-l"></span>'):'<span class="tri-e" style="color:var(--brass)">'+catIcon(o.categoria,22)+'</span>')+(o.fotos?.length>1?'<em>+'+(o.fotos.length-1)+'</em>':'')+'</span>'+
-    '<span class="tri-b"><b>'+esc(o.titulo||"Sem título")+'</b><span>'+esc(localLabel(o.local))+' · '+esc(o.relatadoPor?first(o.relatadoPor):"Equipe")+' · '+ago(o.criadoEm)+'</span>'+
+    '<span class="tri-b"><b>'+esc(o.titulo||"Sem título")+'</b><span>'+esc(localLabel(o.local))+' · '+(o.devolvida?'devolvida por '+esc(first(o.devolvida.por)||"técnico")+' · '+ago(o.devolvida.em):esc(o.relatadoPor?first(o.relatadoPor):"Equipe")+' · '+ago(o.criadoEm))+'</span>'+
+    (o.devolvida?'<span class="devchip">↩ '+esc(devTxt(o.devolvida).slice(0,60))+'</span>':'')+
     (o.iaSugestao?'<span class="iachip">✦ IA sugere '+esc(URG[o.iaSugestao.prioridade])+'</span>':'')+'</span></button>';
 }
 function recorr(local){ const lim=Date.now()-90*864e5; return S.os.filter(o=>inUnit(o)&&o.local===local&&o.status==="concluida"&&o.concluidoEm&&new Date(o.concluidoEm).getTime()>=lim&&!isCancel(o)).length; }
@@ -3077,7 +3155,7 @@ function closeSheet(){
 function refreshSheet(){
   const el=document.getElementById("sheetIn"); if(!el||!S.form) return;
   const ae=document.activeElement, aid=ae&&ae.id, sel=ae&&ae.selectionStart, sc=el.parentElement.scrollTop, F=S.form;
-  el.innerHTML = F.type==="os" ? sheetOS(F) : F.type==="local" ? sheetLocal(F) : F.type==="prev" ? sheetPrev(F) : F.type==="rot" ? sheetRot(F) : F.type==="aviso" ? sheetAviso(F) : F.type==="foto" ? sheetFoto(F) : F.type==="ad" ? sheetAD(F) : F.type==="cmp" ? sheetCmp(F) : F.type==="relm" ? sheetRelM(F) : F.type==="fo" ? sheetFO(F) : F.type==="tec" ? sheetTec(F) : F.type==="arq" ? sheetArq(F) : F.type==="cham" ? sheetCham(F) : F.type==="pvitens" ? sheetPrevItens(F) : F.type==="rel" ? sheetRel(F) : F.type==="guia" ? sheetGuia(F) : F.type==="fim" ? sheetFim(F) : F.type==="resetpw" ? sheetResetPw(F) : F.type==="conta" ? sheetConta() : F.type==="senha" ? sheetSenha() : F.type==="tema" ? sheetTema() : F.type==="unit" ? sheetUnit(F) : F.type==="areas" ? sheetAreas() : "";
+  el.innerHTML = F.type==="os" ? sheetOS(F) : F.type==="local" ? sheetLocal(F) : F.type==="prev" ? sheetPrev(F) : F.type==="rot" ? sheetRot(F) : F.type==="aviso" ? sheetAviso(F) : F.type==="foto" ? sheetFoto(F) : F.type==="dev" ? sheetDev(F) : F.type==="ad" ? sheetAD(F) : F.type==="cmp" ? sheetCmp(F) : F.type==="relm" ? sheetRelM(F) : F.type==="fo" ? sheetFO(F) : F.type==="tec" ? sheetTec(F) : F.type==="arq" ? sheetArq(F) : F.type==="cham" ? sheetCham(F) : F.type==="pvitens" ? sheetPrevItens(F) : F.type==="rel" ? sheetRel(F) : F.type==="guia" ? sheetGuia(F) : F.type==="fim" ? sheetFim(F) : F.type==="resetpw" ? sheetResetPw(F) : F.type==="conta" ? sheetConta() : F.type==="senha" ? sheetSenha() : F.type==="tema" ? sheetTema() : F.type==="unit" ? sheetUnit(F) : F.type==="areas" ? sheetAreas() : "";
   enhanceSelects(el);
   el.parentElement.scrollTop=sc;
   if(aid){ const n=document.getElementById(aid); if(n){ n.focus({preventScroll:true}); try{ if(sel!=null&&n.setSelectionRange) n.setSelectionRange(sel,sel); }catch(e){} } }
@@ -3150,12 +3228,12 @@ function sheetOS(F){
   if(!isNew){ const ad=adPar(o.fotos); h+=adBloco(ad.antes, ad.depois, o.titulo); }
   if(!isNew && tri && chefe){
     const s=o.iaSugestao;
-    h+='<div class="triage"><div class="triage-h"><b>Avaliar relato</b><span>Escolha a urgência e quem resolve. Depois disso vai para a fila.</span></div>'+
+    h+='<div class="triage"><div class="triage-h"><b>'+(o.devolvida?"Avaliar devolução":"Avaliar relato")+'</b><span>'+(o.devolvida?"Defina o novo prazo e quem faz, ou deixe aguardando a peça.":"Escolha a urgência e quem resolve. Depois disso vai para a fila.")+'</span></div>'+devBox(o)+
       (s?'<div class="iabox">✦ <b>IA sugere '+esc(URG[s.prioridade])+'</b>'+(s.motivo?'<span>'+esc(s.motivo)+'</span>':'')+'</div>':'')+
       ajudHTML(o)+'<div class="field"><span class="lbl">Urgência</span>'+urgSeg(o)+'</div>'+prazoBox(o,F,true)+tempoBox(o)+
       '<div class="field"><label for="fResp2">Quem resolve?</label><select id="fResp2" class="sel" data-of="responsavel">'+respOptions(o.responsavel)+'</select>'+(F.autoResp&&o.responsavel===F.autoResp?'<span class="hint">Sugerido pelo setor: '+esc(cat(o.categoria).n)+'</span>':'')+'</div>'+
       (o.local?.startsWith("S:")?'<label class="toggle"><input type="checkbox" data-of="bloqueiaSuite"'+(o.bloqueiaSuite?" checked":"")+'><span><b>Suíte fora de venda</b><small>Não pode receber convidado até resolver.</small></span></label>':'')+
-      '<div class="acts"><button class="btn big pri" data-act="approve">✅ Aprovar e enviar</button><button class="btn big" data-act="archive">Não procede</button></div></div>';
+      '<div class="acts"><button class="btn big pri" data-act="approve">'+(o.devolvida?"Reagendar e enviar":"✅ Aprovar e enviar")+'</button>'+(o.devolvida&&["peca","compra","terceiro"].includes(o.devolvida.motivo)?'<button class="btn big" data-act="devAguardar">Aguardar peça</button>':'')+'<button class="btn big" data-act="archive">Não procede</button></div></div>';
   } else if(!isNew && !tri){
     const B=(a,l,c)=>'<button class="btn big '+(c||"")+'" data-act="'+a+'">'+l+'</button>';
     h+='<div class="acts">'+(o.status==="aberta" ? B("st_andamento","🔧 Começar","pri")+B("st_concluida","✅ Concluir") :
@@ -3293,6 +3371,12 @@ const A = {
   hv(el){ S.hv=el.dataset.v; render(); },
   exportCsv(){ exportCsv(); },
   install(){ doInstall(); },
+  devAbrir(el){ const id=el.dataset.id||(S.form&&S.form.o&&S.form.o.id); const o=S.os.find(x=>x.id===id); if(!o) return; haptic(); openSheet({type:"dev", mode:"new", id:o.id, o:{fotos:[]}, raw:"", pend:[], parsed:{}}); },
+  devMot(el){ S.form.motivo=el.dataset.v; haptic(); refreshSheet(); setTimeout(()=>{ const t=document.getElementById("fRaw"); if(t&&S.form.motivo!=="tempo") t.focus(); },60); },
+  devPrev(el){ S.form.prev=S.form.prev===el.dataset.v?"":el.dataset.v; haptic(); refreshSheet(); },
+  devEnviar(){ devEnviar(); },
+  devAguardar(){ const F=S.form, o=F.o, d=o.devolvida||{}; o.status="aguardando"; if(d.previsaoData) o.prazo=d.previsaoData; o._prazoAuto=false;
+    devArquiva(o,"Aguardar peça/compra"); hist(o,"Gerência: aguardar peça/compra"+(o.prazo?" · previsão "+fmtD(o.prazo):"")); commitEdit(); haptic(); toast("Fica aguardando peça", true); setTimeout(closeSheet,300); },
   grpSel(el){ S.grpSel=S.grpSel||{}; S.grpSel[el.dataset.k]=el.dataset.id; haptic(); render(); },
   modoEntrar(){ const t=S.cfg.equipe.find(e=>e.papel==="tecnico"&&(!(e.unidades||[]).length||e.unidades.includes(curUnit().id)));
     S.modo={quem:t?t.nome:S.me}; try{ localStorage.setItem("luvman.modo",JSON.stringify(S.modo)); }catch(e){} S.tab="painel"; render(); window.scrollTo({top:0}); },
@@ -3487,11 +3571,11 @@ const A = {
   start(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=setStatus(clone(o),"andamento"); write("os",c); haptic(); toast(osCode(c)+" em andamento"); },
   done(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=setStatus(clone(o),"concluida"); write("os",c); haptic(); toast(osCode(c)+" concluída", true); },
   st_andamento:stAct("andamento"), st_concluida:stAct("concluida"), st_aguardando:stAct("aguardando"), st_aberta:stAct("aberta"),
-  approve(){ const F=S.form, o=F.o; if(!o.local){ toast("Escolha onde é"); return; }
+  approve(){ const F=S.form, o=F.o; if(!o.local){ toast("Escolha onde é"); return; } devArquiva(o,"Reagendada");
     o.status="aberta"; if(!F.prazoTouched){ o.prazo=addDays(todayStr(), DUE[o.prioridade]); o._prazoAuto=true; } else o._prazoAuto=false;
     hist(o,"Avaliada: "+URG[urgOf(o.prioridade)]+(o.prazo?" · prazo "+fmtD(o.prazo):" · sem prazo")+(o.tempo?" · ⏱ "+fmtMin(o.tempo):"")+(o.responsavel?" · para "+o.responsavel:"")+(o.bloqueiaSuite?" · fora de venda":""));
     commitEdit(); haptic(); toast("Enviada para a fila"+(o.responsavel?" de "+first(o.responsavel):""), true); setTimeout(closeSheet,400); },
-  async archive(){ const F=S.form, o=F.o; if(!await ask("Marcar como não procede? O relato sai da lista.","Não procede")) return; o.status="concluida"; o.concluidoEm=nowISO(); o.cancelado=true; o.motivoCancel="Não procede (avaliação da gerência)"; o.solucao="Não procede"; hist(o,"Avaliada: não procede"); commitEdit(); toast("Relato arquivado"); setTimeout(closeSheet,300); },
+  async archive(){ const F=S.form, o=F.o; if(!await ask("Marcar como não procede? O relato sai da lista.","Não procede")) return; devArquiva(o,"Não procede"); o.status="concluida"; o.concluidoEm=nowISO(); o.cancelado=true; o.motivoCancel="Não procede (avaliação da gerência)"; o.solucao="Não procede"; hist(o,"Avaliada: não procede"); commitEdit(); toast("Relato arquivado"); setTimeout(closeSheet,300); },
   fstatus(el){ S.f.status=el.dataset.v; if(S.f.status==="concluidas") S.f.sem=""; render(); },
   fsem(el){ const v=el.dataset.v; S.f.sem = S.f.sem===v ? "" : v; S.f.status="abertas"; render(); },
   theme(el){ const v=el.dataset.v; if(v==="auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme=v; try{ v==="auto"?localStorage.removeItem(LS_THEME):localStorage.setItem(LS_THEME,v); }catch(e){} haptic(); render(); },
