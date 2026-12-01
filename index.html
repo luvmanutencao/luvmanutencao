@@ -1090,6 +1090,8 @@ img{-webkit-user-drag:none;user-select:none}
 .devchip{display:inline-block;margin-top:3px;font-size:11.5px;font-weight:700;color:var(--y);background:var(--y-soft);border-radius:7px;padding:2px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .devwait{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--y-soft);color:var(--ink-2);font-size:13px}
 .devwait svg{color:var(--y);flex:none}
+.undo-l{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1px dashed var(--line);font:600 13px var(--font);color:var(--ink-2)}
+.undo-l:active{background:var(--surface-2)}
 .days{display:flex;gap:6px;flex-wrap:wrap}
 .days .pk{min-width:48px;text-align:center}
 .me-row{display:flex;gap:12px;align-items:center}
@@ -3165,7 +3167,7 @@ function ehDe(o,nome){ return !!o && !!nome && (o.responsavel===nome || (o.ajuda
 function limpaAjud(o){ if(o.ajudantes) o.ajudantes=o.ajudantes.filter(n=>n&&n!==o.responsavel); }
 function quemTxt(o){ const a=(o.ajudantes||[]).filter(n=>n&&n!==o.responsavel); return o.responsavel ? first(o.responsavel)+(a.length?" + "+a.map(first).join(", "):"") : (a.length?a.map(first).join(", "):""); }
 function ajudHTML(o){
-  const tecs=S.cfg.equipe.filter(e=>e.papel==="tecnico"&&e.nome&&e.nome!==o.responsavel); if(!tecs.length) return "";
+  const tecs=S.cfg.equipe.filter(e=>e.papel==="tecnico"&&e.nome&&e.nome!=="Nova pessoa"&&e.nome!==o.responsavel); if(!tecs.length) return "";
   const aj=o.ajudantes||[];
   return '<div class="field"><span class="lbl">Junto com <span class="muted" style="font-weight:500">(opcional)</span></span><div class="pick">'+tecs.map(e=>'<button class="pk" data-act="ajud" data-v="'+esc(e.nome)+'" aria-pressed="'+aj.includes(e.nome)+'">'+esc(e.nome)+'</button>').join("")+'</div>'+(aj.length?'<span class="hint">A tarefa aparece para '+esc(quemTxt(o))+'. Quem terminar primeiro conclui para todos.</span>':'')+'</div>';
 }
@@ -3240,6 +3242,7 @@ function sheetOS(F){
       o.status==="andamento" ? B("st_concluida","✅ Concluir","ok")+B("st_aguardando","⏳ Aguardando peça") :
       o.status==="aguardando" ? B("st_andamento","🔧 Continuar","pri")+B("st_concluida","✅ Concluir") :
       (podeReabrir(o)?B("reabrirF","↩️ Reabrir (concluí por engano)"):''))+'</div>'+
+      ((o.status==="andamento"||o.status==="aguardando")?'<button class="undo-l" data-act="tvoltar" data-id="'+o.id+'">'+li("undo",15)+(o.status==="andamento"?"Começou por engano? Voltar para a fazer":"Tirar de aguardando · voltar para a fazer")+'</button>':'')+
       (o.prevId&&prevMulti(S.prev.find(x=>x.id===o.prevId))&&isOpen(o)?'<button class="btn big pri" style="width:100%;justify-content:center" data-act="pvOpen" data-id="'+o.prevId+'">▦ Marcar suítes feitas</button>':'');
   } else if(!isNew && tri){
     h+='<div class="iabox" style="background:var(--surface-2);color:var(--ink-2)">⏳ Enviado para a gerência avaliar. Você pode acrescentar fotos e notas.</div>';
@@ -3467,10 +3470,10 @@ const A = {
   tstart(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return;
     if(S.role==="tecnico"){ haptic(); openSheet({type:"ad", fase:"antes", alvo:"os", id:o.id, titulo:o.titulo, local:o.local, inicio:true}); return; }
     osComecar(o, null); },
-  tvoltar(el){ const id=el.dataset.id||(S.form&&S.form.o&&S.form.o.id); const o=S.os.find(x=>x.id===id); if(!o||o.status!=="andamento") return;
+  tvoltar(el){ const id=el.dataset.id||(S.form&&S.form.o&&S.form.o.id); const o=S.os.find(x=>x.id===id); if(!o||(o.status!=="andamento"&&o.status!=="aguardando")) return;
     const c=clone(o); c.status="aberta"; delete c.iniciadoEm; hist(c,"Voltou para a fazer (começou sem querer)"); write("os",c); haptic();
     const a=myAtiv(); if(a && a.local===c.local && !S.os.some(x=>x.id!==c.id&&inUnit(x)&&x.local===a.local&&x.status==="andamento"&&ehDe(x,S.me))) endWork(true);
-    if(S.form && S.form.o && S.form.o.id===c.id) closeSheet(); toast("Voltou para a fazer", true); },
+    if(S.form && S.form.o && S.form.o.id===c.id){ if(isChefe()&&S.form.type==="os"){ S.form.o=clone(c); refreshSheet(); } else closeSheet(); } toast("Voltou para a fazer", true); },
   rvoltar(el){ const r=S.prev.find(x=>x.id===el.dataset.id); if(!r||!r.ini) return; const q=clone(r); delete q.ini[todayStr()]; write("preventivas",q); haptic(); toast("Voltou para a fazer", true); },
   async tdone(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return;
     if(S.role==="tecnico"){ openSheet({type:"ad", fase:"depois", alvo:"os", id:o.id, titulo:o.titulo, local:o.local, antes:adPar(o.fotos).antes}); return; } const antes=clone(o); const c=setStatus(clone(o),"concluida"); write("os",c); haptic(); toastUndo("Terminado!", ()=>write("os",antes));
