@@ -513,6 +513,11 @@ img{-webkit-user-drag:none;-webkit-touch-callout:none}
 .install span:nth-child(2){flex:1;display:grid}
 .install small{color:var(--ink-3);font-size:12.5px}
 .install-b{background:var(--brass);color:#fff;font-weight:700;font-size:13.5px;padding:8px 14px;border-radius:99px}
+#lgUserF[hidden],#lgQuick[hidden]{display:none!important}
+.lgq{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:color-mix(in srgb,var(--hero-ink) 8%,transparent);border:1px solid color-mix(in srgb,var(--hero-ink) 18%,transparent)}
+.lgq-av{width:48px;height:48px;border-radius:50%;background:#E0175A;color:#fff;display:grid;place-items:center;font-weight:800;font-size:16px;flex:none}
+.lgq-t{flex:1;min-width:0;display:grid;gap:1px;color:var(--hero-ink)}.lgq-t b{font-size:17px}.lgq-t small{font-size:12.5px;opacity:.7}
+.lgq .linkbtn{padding:10px 6px;font-weight:700}
 .linkbtn{all:unset;cursor:pointer;text-align:center;font-size:14px;color:color-mix(in srgb,var(--hero-ink) 80%,transparent);padding:6px}
 .linkbtn b{color:var(--brass)}
 .login-in{padding:20px 0}
@@ -1346,10 +1351,10 @@ body.v2 .relbtn{margin-top:16px}
 </defs></svg>
 <div class="splash" id="splash" aria-hidden="true"><div class="sp-bar"><i></i></div><div class="lock"><svg class="luv" viewBox="5.0 7.6 353.5 168.8" role="img" aria-label="LUV"><use href="#luvL"/></svg><div class="lock-l"><svg aria-hidden="true"><use href="#wrench"/></svg>Manutenção</div></div></div>
 <div class="login" id="login" hidden><div class="login-in"><div class="lock"><svg class="luv" viewBox="5.0 7.6 353.5 168.8" role="img" aria-label="LUV"><use href="#luvL"/></svg><div class="lock-l"><svg aria-hidden="true"><use href="#wrench"/></svg>Manutenção</div></div>
-<div class="login-f" id="loginF"><div class="field"><label for="lgEmail">CPF</label><input id="lgEmail" class="inp" type="text" inputmode="numeric" autocomplete="username" placeholder="000.000.000-00" maxlength="14" data-mask="cpf"></div>
+<div class="login-f" id="loginF"><div id="lgQuick" hidden></div><div class="field" id="lgUserF"><label for="lgEmail">CPF ou usuário</label><input id="lgEmail" class="inp" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Seu CPF ou “recepcao”" maxlength="40" data-mask="login"></div>
 <div class="field rec-only"><label for="lgUnit">Unidade <span style="font-weight:500;opacity:.7">(ex.: joinville, blumenau)</span></label><input id="lgUnit" class="inp" type="text" autocomplete="off" autocapitalize="none" placeholder="joinville"></div>
 <div class="field"><label for="lgPass">Senha</label><input id="lgPass" class="inp" type="password" autocomplete="current-password" data-in="lgpass"></div>
-<p id="loginMsg" class="login-msg" hidden></p><button id="lgBtn" class="btn brass big" data-act="login">Entrar</button><button class="btn big ghost-light" id="lgInstall" data-act="install" hidden>📲 Instalar o app no celular</button><button class="linkbtn rec-only-hide" data-act="recMode">📣 Aparelho da recepção? <b>Entrar aqui</b></button><button class="linkbtn rec-only" data-act="recMode">← Entrar com CPF</button><button class="linkbtn rec-only-hide" data-act="showSignup">Primeiro acesso? <b>Criar minha conta</b></button><p class="login-hint">Esqueceu a senha? Fale com a supervisão.<br><a href="privacidade.html" style="color:inherit;opacity:.7;font-size:12px">Política de privacidade</a></p></div>
+<p id="loginMsg" class="login-msg" hidden></p><button id="lgBtn" class="btn brass big" data-act="login">Entrar</button><button class="linkbtn rec-only-hide" data-act="showSignup">Primeiro acesso? <b>Criar minha conta</b></button><p class="login-hint">Esqueceu a senha? Fale com a supervisão.<br><a href="privacidade.html" style="color:inherit;opacity:.7;font-size:12px">Política de privacidade</a></p></div>
 <div class="login-f" id="signupF" hidden>
 <div class="field"><label for="suNome">Seu nome</label><input id="suNome" class="inp" autocomplete="name" placeholder="Nome e sobrenome"></div>
 <div class="field"><label for="suCpf">CPF</label><input id="suCpf" class="inp" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" data-mask="cpf" autocomplete="username"></div>
@@ -1541,6 +1546,7 @@ function whoAmI(){
   const hasChefe=S.cfg.equipe.some(e=>digits(e.cpf) && chefePapel(e.papel));
   const prev=S.me;
   S.cpf=cpf; S.me=me?me.nome:""; S.role=me?me.papel:(hasChefe?"tecnico":"setup");
+  if(cpf&&me){ try{ localStorage.setItem("luvman.ult", JSON.stringify({k:cpf, nome:me.nome, papel:me.papel})); }catch(e){} }
   if(S.session && S.server && S.server.aprovado===false) S.role="pendente";
   if(S.role==="tecnico" && S.me && S.me!==prev) S.f.resp=S.me;
 }
@@ -1761,7 +1767,13 @@ async function loadAll2(){
   if(S.role==="pendente" && !S.cads.some(c=>c.id===S.cpf)){ const md=S.session?.user?.user_metadata||{}; if(md.nome){ const row={colecao:"cadastro", id:S.cpf, data:{nome:md.nome, cpf:S.cpf, whats:md.whats||"", em:nowISO()}, atualizado_em:nowISO()}; const {error}=await sb.from("man_docs").upsert(row); if(!error) applyRow(row); } }
   cacheSave(); render();
 }
-function showLogin(msg){ ready();
+function lastAcc(){ try{ return JSON.parse(localStorage.getItem("luvman.ult")||"null"); }catch(e){ return null; } }
+function lgQuickPaint(){ const q=document.getElementById("lgQuick"), uf=document.getElementById("lgUserF"); if(!q||!uf) return; const a=lastAcc();
+  if(!a||!a.k||S.lgOutra){ q.hidden=true; uf.hidden=false; return; }
+  const ini=String(a.nome||"?").split(" ").filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase();
+  q.innerHTML='<div class="lgq"><span class="lgq-av">'+esc(ini)+'</span><span class="lgq-t"><small>Entrar como</small><b>'+esc(a.nome||"Recepção")+'</b>'+(a.papel?'<small>'+esc(PAPEL[a.papel]||a.papel)+'</small>':'')+'</span><button type="button" class="linkbtn" data-act="lgOutra">Trocar</button></div>';
+  q.hidden=false; uf.hidden=true; document.getElementById("lgEmail").value=isRec(a.k)?a.k:maskCpf(a.k); }
+function showLogin(msg){ ready(); S.lgOutra=false; try{ lgQuickPaint(); }catch(e){}
   const el=document.getElementById("login"); el.hidden=false;
   const m=document.getElementById("loginMsg"); m.textContent=msg||""; m.hidden=!msg;
   const sp=document.getElementById("splash"); if(sp) sp.remove();
@@ -1799,18 +1811,19 @@ async function initRuntime(){
   start();
 }
 async function doLogin(){
-  const recMode=document.getElementById("login").classList.contains("rec");
-  const un=recMode?slugU(document.getElementById("lgUnit").value):"";
-  if(recMode){ try{ localStorage.setItem("luvman.recunit", document.getElementById("lgUnit").value.trim()); }catch(e){} }
-  const cpf=recMode?(un?REC_KEY+"."+un:REC_KEY):digits(document.getElementById("lgEmail").value), senha=document.getElementById("lgPass").value;
+  const raw=String(document.getElementById("lgEmail").value||"").trim(), recMode=/[a-zà-ú]/i.test(raw);
+  let cpf=digits(raw);
+  if(recMode){ const k=norm(raw).replace(/\s+/g,"").replace(/[^a-z0-9.]/g,""); cpf=k.startsWith(REC_KEY)?k:""; }
+  const senha=document.getElementById("lgPass").value;
   const btn=document.getElementById("lgBtn"), m=document.getElementById("loginMsg"); m.className="login-msg";
-  if(!recMode && cpf.length!==11){ m.textContent="Digite o CPF completo, com 11 números."; m.hidden=false; return; }
+  if(recMode && !cpf){ m.textContent="Usuário não encontrado. Entre com o seu CPF ou com o usuário da recepção."; m.hidden=false; return; }
+  if(!recMode && cpf.length!==11){ m.textContent=raw?"Digite o CPF completo, com 11 números.":"Digite o seu CPF ou o usuário da recepção."; m.hidden=false; return; }
   if(!senha){ m.textContent="Digite a sua senha."; m.hidden=false; return; }
   if(!sb){ m.textContent="O app ainda não está configurado."; m.hidden=false; return; }
   btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
   const {data,error}=await sb.auth.signInWithPassword({email:loginEmail(cpf), password:senha});
   btn.disabled=false; btn.textContent="Entrar";
-  if(error){ m.textContent = /invalid/i.test(error.message) ? (recMode?"Senha da recepção incorreta.":"CPF ou senha incorretos.") : "Não foi possível entrar. Verifique a internet."; m.hidden=false; return; }
+  if(error){ m.textContent = /invalid/i.test(error.message) ? (recMode?"Usuário ou senha incorretos.":"CPF ou senha incorretos.") : "Não foi possível entrar. Verifique a internet."; m.hidden=false; return; }
   S.session=data.session; document.getElementById("lgPass").value=""; haptic();
   start();
 }
@@ -2117,7 +2130,7 @@ function track(o){
     : st===2 ? "🔧 "+(first(o.responsavel)||"Manutenção")+" está fazendo"+(w?" desde "+fmtT(w.desde):"")
     : "Enviado · esperando "+(first(o.responsavel)||"a manutenção")+" ver"+(o.responsavel?(online(o.responsavel)?" (online agora)":" (avisado no celular)"):"");
   const passos=["Enviado","Visto","Fazendo","Pronto"];
-  return '<div class="tk-c'+(st===3?" ok":"")+(o.prioridade===1&&st<3?" hot":"")+'"><div class="tk-top"><span class="tk-i">'+pb.i+'</span><div class="tk-tx"><b>'+esc(o.titulo)+'</b><span>📍 '+esc(localLabel(o.local))+' · '+esc(first(o.abertoPor)||"Recepção")+' às '+fmtT(o.criadoEm)+'</span></div>'+
+  return '<div class="tk-c'+(st===3?" ok":"")+(o.prioridade===1&&st<3?" hot":"")+'"><div class="tk-top"><span class="tk-i">'+pb.i+'</span><div class="tk-tx"><b>'+esc(o.titulo)+'</b><span>📍 '+esc(localLabel(o.local))+' · '+esc(turnoDe(o.criadoEm))+' às '+fmtT(o.criadoEm)+'</span></div>'+
     (o.prioridade===1&&st<3?'<span class="sc-tag late">'+(o.bloqueiaSuite?"PARADA":"URGENTE")+'</span>':'')+'</div>'+
     (cancel?'':'<div class="tk-steps" style="--n:4">'+passos.map((p,i)=>'<div class="tk-s'+(i<=st?" on":"")+(i===st?" cur":"")+'"><i></i><span>'+p+'</span></div>').join("")+'</div>')+
     '<div class="tk-l">'+esc(linha)+'</div>'+(cancel||st===3?'':msgsHTML(o,"rec"))+
@@ -2267,7 +2280,7 @@ function rotRow(r){
 }
 function sheetTec(F){
   const o=F.o, ph=(o.fotos||[])[0], src=ph?fotoSrc(ph.path):"", t=tagOf(o);
-  const quem=o.origem==="recepcao"?(first(o.abertoPor)||"Recepção"):o.relatadoPor?first(o.relatadoPor):"Gerência";
+  const quem=o.origem==="recepcao"?quemRec(o):o.relatadoPor?first(o.relatadoPor):"Gerência";
   let h='<div class="sheet-h"><div><div class="osnum">'+esc(osCode(o))+'</div><h2 id="shT" style="margin-top:2px">'+esc(o.titulo||"Sem título")+'</h2></div><div style="display:flex;gap:8px;align-items:center">'+(urgOf(o.prioridade)===1&&isOpen(o)?'<span class="tg tg-r">URGENTE</span>':tag2(o))+'<button class="close" data-act="close" aria-label="Fechar">×</button></div></div><div class="sheet-b tec">';
   if(ph) h+='<button class="tec-ph" data-act="foto" data-p="'+esc(ph.path)+'">'+(src?'<img src="'+esc(src)+'" alt="Foto do problema">':'<span class="ft-l"></span>')+(o.fotos.length>1?'<em>+'+(o.fotos.length-1)+'</em>':'')+'</button>';
   { const ad=adPar(o.fotos); h+=adBloco(ad.antes, ad.depois, o.titulo); }
@@ -2754,6 +2767,8 @@ function msg7(p){
 /* ===================== LINHA DIRETA RECEPÇÃO ↔ MANUTENÇÃO ===================== */
 const TEC_RESP=["Em 10 min","Estou em outra urgência","Preciso de peça","Preciso de mais 15 min"];
 const REC_RESP=["Convidado já saiu","Pode entrar na suíte","É urgente!","Obrigada!"];
+function turnoDe(iso){ const h=(iso?new Date(iso):new Date()).getHours(); return h>=8&&h<20?"turno dia":"turno noite"; }
+function quemRec(o){ return "Recepção · "+turnoDe(o&&o.criadoEm); }
 function ultMsg(o){ const m=o.msgs||[]; return m[m.length-1]||null; }
 function recPrecisa(o){ if(!(o.origem==="recepcao"&&isOpen(o)&&o.status!=="triagem")) return false; if(!o.visto) return o.status==="aberta"; const u=ultMsg(o); return !!(u&&u.de==="rec"); }
 function recFaixa(){
@@ -2766,13 +2781,13 @@ function recFaixa(){
       ? '<div class="rcf-q">'+["Ok, entendi","Já estou indo"].concat(TEC_RESP).map(t=>'<button data-act="tecMsg" data-id="'+o.id+'" data-t="'+esc(t)+'">'+esc(t)+'</button>').join("")+'</div>'
       : '<div class="rcf-a"><button class="go" data-act="recVi" data-id="'+o.id+'">'+li("check",18,"currentColor",2.6)+'Vi, estou indo</button><button class="no" data-act="rcfMais" data-id="'+o.id+'">Agora não dá</button></div>'+
         (mais?'<div class="rcf-q">'+TEC_RESP.map(t=>'<button data-act="tecMsg" data-id="'+o.id+'" data-t="'+esc(t)+'">'+esc(t)+'</button>').join("")+'</div>':'');
-    return '<div class="rcf-i'+(urgOf(o.prioridade)===1?" hot":"")+'"><div class="rcf-t" data-act="open" data-id="'+o.id+'" role="button" tabindex="0"><b>'+esc(localLabel(o.local))+' · '+esc(o.titulo)+'</b><small>'+esc(first(o.abertoPor)||"Recepção")+' · '+ago(o.criadoEm)+(urgOf(o.prioridade)===1?' · <i>urgente</i>':'')+(o.bloqueiaSuite?' · suíte parada':'')+'</small></div>'+
-      (novoMsg?'<div class="rcf-m">“'+esc(u.t)+'”<small>'+esc(first(u.por)||"Recepção")+' · '+fmtT(u.em)+'</small></div>':'')+btns+'</div>'; }).join("")+'</section>';
+    return '<div class="rcf-i'+(urgOf(o.prioridade)===1?" hot":"")+'"><div class="rcf-t" data-act="open" data-id="'+o.id+'" role="button" tabindex="0"><b>'+esc(localLabel(o.local))+' · '+esc(o.titulo)+'</b><small>'+esc(quemRec(o))+' · '+ago(o.criadoEm)+(urgOf(o.prioridade)===1?' · <i>urgente</i>':'')+(o.bloqueiaSuite?' · suíte parada':'')+'</small></div>'+
+      (novoMsg?'<div class="rcf-m">“'+esc(u.t)+'”<small>Recepção · '+fmtT(u.em)+'</small></div>':'')+btns+'</div>'; }).join("")+'</section>';
 }
 function msgsHTML(o, lado){
   const m=(o.msgs||[]).slice(-4);
   let h='';
-  if(m.length) h+='<div class="rcm">'+m.map(x=>'<div class="rcm-b '+(x.de===lado?"eu":"ele")+'"><span>'+esc(x.t)+'</span><small>'+esc(first(x.por)||(x.de==="rec"?"Recepção":"Manutenção"))+' · '+fmtT(x.em)+'</small></div>').join("")+'</div>';
+  if(m.length) h+='<div class="rcm">'+m.map(x=>'<div class="rcm-b '+(x.de===lado?"eu":"ele")+'"><span>'+esc(x.t)+'</span><small>'+esc(x.de==="rec"?"Recepção":(first(x.por)||"Manutenção"))+' · '+fmtT(x.em)+'</small></div>').join("")+'</div>';
   if(isOpen(o)) h+='<div class="rcf-q sm">'+(lado==="rec"?REC_RESP:["Vi, estou indo"].concat(TEC_RESP,["Resolvido"])).map(t=>'<button data-act="'+(lado==="rec"?"recMsg":"tecMsg")+'" data-id="'+o.id+'" data-t="'+esc(t)+'">'+esc(t)+'</button>').join("")+'</div>';
   return h;
 }
@@ -2874,7 +2889,8 @@ function vRecepcaoV2(){
   const at=S.ativ.filter(ativOk).find(a=>(a.unidade||S.cfg.unidades[0].id)===curUnit().id&&a.id!==S.cpf);
   const onl=tecs.filter(e=>online(e.nome));
   const pill = at ? first(at.nome)+" na "+localLabel(at.local) : onl.length ? onl.slice(0,2).map(e=>first(e.nome)).join(", ")+" online agora" : tecs.length ? tecs.slice(0,2).map(e=>first(e.nome)).join(", ")+" · avisado no celular" : "";
-  let h='<div class="v2top"><div><small>Recepção · '+esc(curUnit().nome)+'</small><h1>Oi, '+esc(first(S.me)||"Recepção")+'</h1></div>'+(pill?'<span class="v2pill'+(at||onl.length?"":" off")+'"><i></i>'+esc(pill)+'</span>':'')+'</div>'+installBanner()+pushCard();
+  const tn=turnoDe(), hh=new Date().getHours();
+  let h='<div class="v2top"><div><small>'+esc(curUnit().nome)+' · '+(tn==="turno dia"?"turno dia · 08h às 20h":"turno noite · 20h às 08h")+'</small><h1>'+(hh<12?"Bom dia":hh<18?"Boa tarde":"Boa noite")+', recepção</h1></div>'+(pill?'<span class="v2pill'+(at||onl.length?"":" off")+'"><i></i>'+esc(pill)+'</span>':'')+'</div>'+installBanner()+pushCard();
   h+='<section class="v2cham"><h2>Chamar manutenção</h2><div class="v2cham-l">Toque na suíte com problema</div><div class="v2su">'+
     list.map((n,i)=>{ const k=sts[i].k, ab=abertoEm.has("S:"+n); return '<button data-act="newAt" data-local="S:'+n+'" class="'+(k==="bloq"?"bloq":ab?"ab":"")+'" aria-label="Suíte '+n+(ab?", já tem chamado":"")+'">'+n+'</button>'; }).join("")+
     '</div><div class="v2cham-r"><button data-act="new">'+li("pin",17)+'Área comum ou outro lugar</button></div><div class="v2leg"><span><i class="ab"></i>já tem chamado</span><span><i class="bloq"></i>fora de venda</span></div></section>';
@@ -3067,7 +3083,7 @@ function vHist(){
   h+='<div class="hbar"><div class="seg" role="group"><button data-act="hv" data-v="os" aria-pressed="'+(view==="os")+'">Serviços</button><button data-act="hv" data-v="rot" aria-pressed="'+(view==="rot")+'">Rotinas</button><button data-act="hv" data-v="canc" aria-pressed="'+(view==="canc")+'">Cancelados</button></div>'+(isChefe()&&(os.length||rot.length)?'<button class="btn sm" data-act="exportCsv">⬇ Baixar planilha</button>':'')+'</div>';
   const byDay={}; const add=(d,html)=>{ (byDay[d]=byDay[d]||[]).push(html); };
   if(view==="os") os.forEach(o=>add(localDate(o.concluidoEm), histRow(o)));
-  else if(view==="canc") S.os.filter(o=>inUnit(o)&&o.status==="concluida"&&o.concluidoEm&&localDate(o.concluidoEm).slice(0,7)===ym&&isCancel(o)).forEach(o=>add(localDate(o.concluidoEm),'<button class="hrow" data-act="open" data-id="'+o.id+'"><span class="hdot late">⛔</span><div><b>'+esc(o.titulo)+'</b><div class="row-m">'+esc(localLabel(o.local))+' · '+fmtT(o.concluidoEm)+(o.origem==="recepcao"?' · 📣 '+esc(first(o.abertoPor)||"Recepção"):'')+'</div><div class="hsol">'+esc(o.solucao==="Não procede"?"Não procede (avaliação da gerência)":o.motivoCancel||"Cancelado")+'</div></div></button>'));
+  else if(view==="canc") S.os.filter(o=>inUnit(o)&&o.status==="concluida"&&o.concluidoEm&&localDate(o.concluidoEm).slice(0,7)===ym&&isCancel(o)).forEach(o=>add(localDate(o.concluidoEm),'<button class="hrow" data-act="open" data-id="'+o.id+'"><span class="hdot late">⛔</span><div><b>'+esc(o.titulo)+'</b><div class="row-m">'+esc(localLabel(o.local))+' · '+fmtT(o.concluidoEm)+(o.origem==="recepcao"?' · 📣 '+esc(quemRec(o)):'')+'</div><div class="hsol">'+esc(o.solucao==="Não procede"?"Não procede (avaliação da gerência)":o.motivoCancel||"Cancelado")+'</div></div></button>'));
   else rot.forEach(x=>add(x.d,'<div class="hrow"><span class="hdot ok">✓</span><div><b>'+esc(x.r.titulo)+'</b><div class="row-m">'+esc(x.f.por||"Equipe")+' · às '+fmtT(x.f.em)+'</div></div></div>'));
   const days=Object.keys(byDay).sort().reverse();
   if(!days.length) return h+'<div class="empty" style="margin-top:12px">Nada registrado em '+esc(label)+'.</div>';
@@ -3217,7 +3233,7 @@ function scard(o){
     : '<button class="sp-btn go" data-act="tstart" data-id="'+o.id+'">▶ COMEÇAR</button>';
   return '<div class="sc s-'+k+(and?" on":"")+'"><button class="sc-b" data-act="open" data-id="'+o.id+'">'+
     (ph?'<span class="sc-ph">'+(src?'<img src="'+esc(src)+'" alt="">':'')+'</span>':'<span class="sc-dot">'+({r:"🔴",y:"🟡",g:"🟢"}[k]||"⚪")+'</span>')+
-    '<span class="sc-tx"><span class="sc-t">'+esc(o.titulo)+'</span><span class="sc-l">📍 '+esc(localLabel(o.local))+(o.origem==="recepcao"?' · 📣 '+esc(first(o.abertoPor)||"Recepção"):'')+'</span>'+
+    '<span class="sc-tx"><span class="sc-t">'+esc(o.titulo)+'</span><span class="sc-l">📍 '+esc(localLabel(o.local))+(o.origem==="recepcao"?' · 📣 '+esc(quemRec(o)):'')+'</span>'+
     (and?'<span class="sc-tag now">🔧 FAZENDO AGORA</span>':late?'<span class="sc-tag late">ATRASADA</span>':urgOf(o.prioridade)===1?'<span class="sc-tag late">URGENTE</span>':'')+'</span></button>'+btn+'</div>';
 }
 function srot(r){
@@ -3666,6 +3682,7 @@ function rotSave(r){ r.dias=(r.dias||[]).map(Number); write("preventivas", r); }
 
 const A = {
   login(){ doLogin(); },
+  lgOutra(){ S.lgOutra=true; lgQuickPaint(); const e=document.getElementById("lgEmail"); e.value=""; e.focus(); },
   recMode(){ const L=document.getElementById("login"); L.classList.toggle("rec"); const on=L.classList.contains("rec");
     document.querySelector('label[for="lgPass"]').textContent = on ? "Senha da recepção" : "Senha";
     if(on){ try{ document.getElementById("lgUnit").value=localStorage.getItem("luvman.recunit")||""; }catch(e){} }
@@ -3992,6 +4009,7 @@ document.addEventListener("input", e=>{
   if(e.target && e.target.dataset && e.target.dataset.in==="cmp"){ const c=e.target.closest(".cmp"); if(c) c.style.setProperty("--x", e.target.value+"%"); return; }
   const el=e.target, F=S.form;
   if(el.dataset.mask==="cpf"){ el.value=maskCpf(el.value); return; }
+  if(el.dataset.mask==="login"){ if(!/[a-zà-ú]/i.test(el.value)) el.value=maskCpf(el.value); return; }
   if(!F) return;
   if(el.dataset.in==="raw"){ F.raw=el.value; applyRaw(F); clearTimeout(A._r); A._r=setTimeout(refreshSheet,260); return; }
   if(el.dataset.in==="cknew"){ F.ck=el.value; return; }
