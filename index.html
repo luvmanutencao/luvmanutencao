@@ -385,7 +385,12 @@ textarea.inp{min-height:84px;resize:vertical;line-height:1.45}
 .btn,.row,.tag,.sem-b,.tri,.ck,.wd,.pk,.nav button,.fab,.mic,.ft{-webkit-tap-highlight-color:transparent;transition:transform .12s ease, background-color .2s, border-color .2s, opacity .2s}
 .btn:active,.row:active,.tag:active,.sem-b:active,.tri:active,.wd:active,.pk:active,.fab:active,.mic:active,.ft:active{transform:scale(.97)}
 .ck:active{transform:scale(.9)}
-body{overscroll-behavior-y:none}
+html,body{overscroll-behavior-y:none}
+#ptr{position:fixed;left:50%;top:0;z-index:60;width:44px;height:44px;margin-left:-22px;border-radius:50%;background:var(--surface);box-shadow:0 6px 18px rgba(42,14,28,.22);display:grid;place-items:center;transform:translateY(-60px);opacity:0;pointer-events:none;transition:transform .2s,opacity .2s}
+#ptr.drag{transition:none}
+#ptr i{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:#E0175A;display:block}
+#ptr.go i{animation:ptrspin .7s linear infinite}
+@keyframes ptrspin{to{transform:rotate(360deg)}}
 @media (max-width:899px){
   .nav button svg{width:48px;height:28px;padding:3px 13px;border-radius:14px;box-sizing:border-box;transition:background-color .25s}
   .nav button[aria-current="page"] svg{background:var(--brass-soft)}
@@ -4086,6 +4091,21 @@ loadLocal(); qLoad();
 render();
 initRuntime();
 setInterval(()=>{ if(S.q.length && navigator.onLine) qFlush(); if(myAtiv() && !S.form && document.visibilityState==="visible") render(); }, 30000);
+
+/* ===== Puxar para atualizar (dentro do app, sem recarregar a página) ===== */
+(function(){ const el=document.createElement("div"); el.id="ptr"; el.setAttribute("aria-hidden","true"); el.innerHTML="<i></i>"; document.body.appendChild(el);
+  let y0=null, x0=0, dy=0, busy=false;
+  const pode=()=>!busy && window.scrollY<=0 && !S.form && !document.querySelector(".veil.on,.sheet.on") && document.getElementById("login").hidden && S.session;
+  const pos=(d,op)=>{ el.style.transform="translateY("+Math.round(d)+"px) rotate("+Math.round(d*4)+"deg)"; el.style.opacity=op; };
+  document.addEventListener("touchstart",e=>{ if(e.touches.length!==1||!pode()){ y0=null; return; } y0=e.touches[0].clientY; x0=e.touches[0].clientX; dy=0; },{passive:true});
+  document.addEventListener("touchmove",e=>{ if(y0===null) return; const d=e.touches[0].clientY-y0, dx=Math.abs(e.touches[0].clientX-x0); if(d<=0||dx>d||window.scrollY>0){ if(dy) { pos(-60,0); } y0=dy>0&&d>0?y0:null; dy=0; return; }
+    dy=Math.min(110, d*0.5); el.classList.add("drag"); pos(dy-44, Math.min(1, dy/60)); },{passive:true});
+  document.addEventListener("touchend",async()=>{ if(y0===null) return; y0=null; el.classList.remove("drag");
+    if(dy<64){ pos(-60,0); dy=0; return; }
+    busy=true; pos(28,1); el.classList.add("go"); haptic();
+    try{ await loadAll(); }catch(e){}
+    setTimeout(()=>{ el.classList.remove("go"); pos(-60,0); busy=false; dy=0; }, 350); },{passive:true});
+})();
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 (function(){ const sp=document.getElementById("splash"); if(!sp) return;
   let seen=false; try{ seen=sessionStorage.getItem("luvman.splash")==="1"; sessionStorage.setItem("luvman.splash","1"); }catch(e){}
