@@ -1306,10 +1306,15 @@ body.v2{--brass:#E0175A;--brass-ink:#B0104A;--brass-soft:#FDE6EE}
 .v2kpi .y b{color:var(--y)}.v2kpi .g b{color:var(--g)}
 .v2tri{margin-top:0}
 .v2eq{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
-.v2eq-i{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line)}
-.v2eq-i:first-child{border-top:0}
-.v2eq-i>div{flex:1;min-width:0;display:grid;gap:2px}
-.v2eq-i b{font-size:14.5px}.v2eq-i small{font-size:12.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v2eq-i{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border-top:1px solid var(--line);color:var(--ink-3)}
+.v2eq-i:first-child{border-top:0}.v2eq-i:active{background:var(--surface-2)}
+.v2eq-t{flex:1;min-width:0;display:grid;gap:4px}
+.v2eq-n{display:flex;align-items:center;gap:8px}.v2eq-n b{font-size:15.5px;color:var(--ink)}.v2eq-n .tg{font-style:normal;height:20px;font-size:10px}
+.v2eq-t small{font-size:12.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v2eq-t small.v2eq-c{font-size:11.5px;color:var(--ink-3)}
+.v2bar2{height:5px;border-radius:9px;background:var(--surface-2);overflow:hidden;display:block}.v2bar2 i{display:block;height:100%;background:var(--g);border-radius:9px}
+.v2av.on{background:var(--g-soft);color:var(--g);box-shadow:0 0 0 2px var(--g)}
+.v2free{display:flex;align-items:center;gap:6px;margin:10px 4px 0;font-size:12.5px;color:var(--ink-3)}
 .v2av{width:40px;height:40px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
 body.v2 .relbtn{margin-top:16px}
 @media (min-width:900px){.v2hero{margin:0 0 6px;border-radius:24px}}
@@ -2824,14 +2829,20 @@ function painelTopV2(myQ, tri, blocked){
   if(cadsV.length) h+='<button class="alert sec linkalert" data-act="tab" data-tab="equipe">👤 '+cadsV.length+' pedido'+(cadsV.length>1?'s':'')+' de acesso para aprovar ›</button>';
   if(tri.length) h+='<div class="tri-list v2tri">'+tri.slice(0,8).map(triCard).join("")+'</div>'+(tri.length>8?'<p class="v2hint">+'+(tri.length-8)+' para avaliar</p>':'');
   if(blocked.length) h+='<div class="alert">'+li("door",16)+' Fora de venda: '+blocked.map(n=>"Suíte "+esc(n)).join(", ")+'</div>';
-  const tecs=S.cfg.equipe.filter(e=>e.papel==="tecnico"&&(!(e.unidades||[]).length||e.unidades.includes(curUnit().id)));
+  const tecs=S.cfg.equipe.filter(e=>e.papel==="tecnico"&&e.nome&&!/^nova pessoa$|^sem nome$/i.test(String(e.nome).trim())&&digits(e.cpf)&&(!(e.unidades||[]).length||e.unidades.includes(curUnit().id)));
   if(tecs.length){
     const t=todayStr();
-    h+='<div class="v2lbl"><span>EQUIPE AGORA</span></div><div class="v2eq">'+tecs.map(e=>{
-      const abertas=queue().filter(x=>ehDe(x.o,e.nome)).length, feitas=S.os.filter(o=>inUnit(o)&&o.status==="concluida"&&o.concluidoEm&&localDate(o.concluidoEm)===t&&ehDe(o,e.nome)&&!isCancel(o)).length;
+    const info=tecs.map(e=>{ const q=queue().filter(x=>ehDe(x.o,e.nome)), abertas=q.length, atr=q.filter(x=>sem(x.o).k==="r").length;
+      const feitas=S.os.filter(o=>inUnit(o)&&o.status==="concluida"&&o.concluidoEm&&localDate(o.concluidoEm)===t&&ehDe(o,e.nome)&&!isCancel(o)).length;
       const a=S.ativ.filter(ativOk).find(x=>x.nome===e.nome||x.por===e.nome), fz=S.os.find(o=>inUnit(o)&&o.status==="andamento"&&ehDe(o,e.nome));
-      const sub=a?"Na "+localLabel(a.local)+" desde "+fmtT(a.desde):fz?"Fazendo: "+fz.titulo:travado(e)?"Travado nesta unidade":abertas?abertas+" para fazer":"Sem tarefas abertas";
-      return '<div class="v2eq-i"><span class="v2av">'+esc(String(e.nome||"?").split(" ").filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase())+'</span><div><b>'+esc(first(e.nome))+' · '+feitas+' de '+(feitas+abertas)+'</b><small>'+(a||fz?'<i class="v2on"></i>':'')+esc(sub)+'</small></div><button class="v2lk" data-act="modoVer" data-n="'+esc(e.nome)+'">Ver o dia</button></div>'; }).join("")+'</div>';
+      return {e, abertas, atr, feitas, a, fz, trav:travado(e)}; });
+    const ativos=info.filter(x=>x.abertas||x.feitas||x.a||x.fz).sort((a,b)=>(!!b.fz||!!b.a)-(!!a.fz||!!a.a)||b.atr-a.atr||b.abertas-a.abertas);
+    const livres=info.filter(x=>!ativos.includes(x));
+    h+='<div class="v2lbl"><span>EQUIPE AGORA</span>'+(ativos.length?'<span class="v2cnt">'+ativos.length+(ativos.length>1?" com tarefas":" com tarefa")+'</span>':'')+'</div>';
+    if(ativos.length) h+='<div class="v2eq">'+ativos.map(x=>{ const e=x.e, tot=x.feitas+x.abertas, pct=tot?Math.round(x.feitas/tot*100):0, on=!!(x.a||x.fz);
+      const st=x.a?"Na "+localLabel(x.a.local)+" desde "+fmtT(x.a.desde):x.fz?"Fazendo: "+x.fz.titulo:x.trav?"Travado nesta unidade":x.abertas?"Livre · "+x.abertas+" na fila":"Terminou tudo hoje";
+      return '<button class="v2eq-i" data-act="modoVer" data-n="'+esc(e.nome)+'" aria-label="Ver o dia de '+esc(first(e.nome))+'"><span class="v2av'+(on?" on":"")+'">'+esc(String(e.nome).split(" ").filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase())+'</span><span class="v2eq-t"><span class="v2eq-n"><b>'+esc(first(e.nome))+'</b>'+(x.atr?'<em class="tg tg-r">'+x.atr+(x.atr>1?" ATRASADAS":" ATRASADA")+'</em>':'')+'</span><small>'+(on?'<i class="v2on"></i>':'')+esc(st)+'</small><span class="v2bar2"><i style="width:'+pct+'%"></i></span><small class="v2eq-c">'+x.feitas+' de '+tot+' feitas hoje</small></span>'+li("chev",16)+'</button>'; }).join("")+'</div>';
+    if(livres.length) h+='<p class="v2free">'+li("check",14,"currentColor",2.4)+'Sem tarefas agora: '+livres.map(x=>esc(first(x.e.nome))).join(", ")+'</p>';
   }
   h+='<button class="relbtn" data-act="relOpen"><span class="relbtn-i">'+li("chart",20)+'</span><span><b>Relatório do mês</b><small>Números, gráficos, técnicos e pendências · PDF</small></span><span class="relbtn-c">'+li("chev",18)+'</span></button>';
   return h;
