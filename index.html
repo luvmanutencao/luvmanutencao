@@ -1219,6 +1219,24 @@ main{padding-top:16px}
 .cta-t b{font-size:17px!important}
 .tk-c{padding:12px!important;border-radius:16px!important;gap:10px!important}
 .rc-stats b{font-size:20px!important}
+.rcf{margin-top:14px;background:#C8352A;color:#fff;border-radius:22px;padding:14px;display:grid;gap:10px;box-shadow:0 14px 30px -14px rgba(200,53,42,.7);animation:rcfP 1.6s ease-in-out infinite}
+@keyframes rcfP{0%,100%{box-shadow:0 14px 30px -14px rgba(200,53,42,.7)}50%{box-shadow:0 0 0 6px rgba(200,53,42,.18),0 14px 30px -14px rgba(200,53,42,.7)}}
+@media (prefers-reduced-motion:reduce){.rcf{animation:none}}
+.rcf-h{display:flex;align-items:center;gap:8px;font-size:12.5px;letter-spacing:.1em}.rcf-h b{font-weight:800}.rcf-h span{margin-left:auto;letter-spacing:0;font-size:12.5px;opacity:.9;font-weight:600}
+.rcf-i{background:rgba(255,255,255,.12);border-radius:16px;padding:12px;display:grid;gap:10px}
+.rcf-t{display:grid;gap:2px;cursor:pointer}.rcf-t b{font-size:16px;line-height:1.25}.rcf-t small{font-size:12.5px;opacity:.9}.rcf-t i{font-style:normal;font-weight:800;text-transform:uppercase}
+.rcf-m{background:#fff;color:#2A0E1C;border-radius:12px 12px 12px 4px;padding:9px 12px;font-weight:700;font-size:14.5px;display:grid;gap:2px}.rcf-m small{font-weight:500;color:#7a5c69;font-size:11.5px}
+.rcf-a{display:flex;gap:8px}.rcf-a button{flex:1;min-height:50px;border-radius:14px;border:0;font:800 14.5px var(--font);display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.rcf-a .go{background:#fff;color:#1D5E3B;flex:1.4}.rcf-a .no{background:rgba(0,0,0,.22);color:#fff}
+.rcf-q{display:flex;flex-wrap:wrap;gap:6px}.rcf-q button{border:0;background:#fff;color:#2A0E1C;font:700 13px var(--font);padding:9px 12px;border-radius:99px;cursor:pointer;min-height:38px}
+.rcf-q.sm button{background:var(--surface-2);color:var(--ink);font-size:12.5px;padding:8px 11px;min-height:36px}
+.rcm{display:grid;gap:6px}
+.rcm-b{max-width:85%;padding:8px 11px;border-radius:14px;display:grid;gap:1px;font-size:14px;font-weight:600}
+.rcm-b small{font-size:11px;font-weight:500;opacity:.75}
+.rcm-b.ele{justify-self:start;background:var(--surface-2);color:var(--ink);border-bottom-left-radius:4px}
+.rcm-b.eu{justify-self:end;background:var(--brass-soft);color:var(--brass-ink);border-bottom-right-radius:4px}
+.v2pill.off{background:var(--surface-2);color:var(--ink-2)}.v2pill.off i{background:var(--ink-3)}
+.tk-steps{grid-template-columns:repeat(var(--n,3),1fr)}
 /* ===== LAYOUT NOVO 2.0 ===== */
 body.v2{--brass:#E0175A;--brass-ink:#B0104A;--brass-soft:#FDE6EE}
 .v2hero{background:var(--hero);color:#fff;margin:-16px -16px 6px;padding:20px 20px 24px;border-radius:0 0 28px 28px;display:flex;align-items:center;gap:18px}
@@ -1763,6 +1781,7 @@ async function start(){
     if(p.eventType==="DELETE") dropRow(p.old); else { applyRow(p.new); if(p.new.colecao==="os") try{ avisoAoVivo(antes&&clone(antes), p.new.data, p.eventType==="INSERT"); }catch(e){} }
     cacheSave(); render();
   }).subscribe();
+  presInit();
   window.addEventListener("online", ()=>{ S.mode="db"; loadAll(); });
   window.addEventListener("offline", ()=>{ S.mode="offline"; render(); });
   document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") loadAll(); });
@@ -2076,24 +2095,32 @@ function ding(n){ try{ const C=window.AudioContext||window.webkitAudioContext; i
   try{ navigator.vibrate&&navigator.vibrate([80,60,80]); }catch(e){} }
 function avisoAoVivo(antes, depois, novo){
   if(!depois||depois.status==="triagem") return;
+  try{ const ma=(antes&&antes.msgs||[]).length, md=(depois.msgs||[]), u=md[md.length-1];
+    if(u && md.length>ma && u.por!==S.me){
+      if(S.role==="recepcao" && depois.origem==="recepcao" && u.de==="tec"){ toast("📞 "+(first(u.por)||"Manutenção")+" ("+localLabel(depois.local)+"): "+u.t); ding(1); }
+      if(S.role==="tecnico" && u.de==="rec" && (ehDe(depois,S.me)||!depois.responsavel)){ toast("📞 Recepção ("+localLabel(depois.local)+"): "+u.t); ding(2); }
+    }
+    if(S.role==="recepcao" && depois.origem==="recepcao" && antes && !antes.visto && depois.visto){ toast("✓✓ "+(first(depois.visto.por)||"Manutenção")+" viu o chamado da "+localLabel(depois.local), true); ding(1); }
+  }catch(e){}
   if(S.role==="recepcao" && depois.origem==="recepcao" && antes && antes.status!==depois.status){
     if(depois.status==="andamento"){ toast("🔧 "+(first(depois.responsavel)||"Manutenção")+" começou: "+localLabel(depois.local)); ding(1); }
-    if(depois.status==="concluida" && depois.solucao!=="Cancelado pela recepção"){ toast("✅ "+localLabel(depois.local)+" resolvida!"+(depois.bloqueiaSuite?" Pode vender.":""), true); ding(2); }
+    if(depois.status==="concluida" && depois.solucao!=="Cancelado pela recepção"){ toast("✅ "+localLabel(depois.local)+" pronta, pode liberar", true); ding(2); }
   }
   if(S.role==="tecnico" && novo && ehDe(depois,S.me) && depois.status==="aberta"){ toast("📣 Novo chamado: "+localLabel(depois.local)); ding(2); }
 }
 function track(o){
-  const st=o.status==="concluida"?2:(o.status==="andamento"||o.status==="aguardando")?1:0, pb=probOf(o), w=ativAt(o.local)[0], cancel=o.solucao==="Cancelado pela recepção";
+  const st=o.status==="concluida"?3:(o.status==="andamento"||o.status==="aguardando")?2:o.visto?1:0, pb=probOf(o), w=ativAt(o.local)[0], cancel=o.solucao==="Cancelado pela recepção";
   const linha= cancel ? "Chamado cancelado"
-    : st===2 ? "✅ Resolvido às "+fmtT(o.concluidoEm)+(o.bloqueiaSuite?" · suíte liberada":"")
+    : st===3 ? "✅ Pronto às "+fmtT(o.concluidoEm)+" · pode liberar"
+    : st===1 ? "✓✓ "+(first(o.visto.por)||first(o.responsavel)||"Manutenção")+" viu às "+fmtT(o.visto.em)+" · a caminho"
     : o.status==="aguardando" ? "⏳ "+(first(o.responsavel)||"Manutenção")+" está esperando peça"
-    : st===1 ? "🔧 "+(first(o.responsavel)||"Manutenção")+" está fazendo"+(w?" desde "+fmtT(w.desde):"")
-    : "Aguardando "+(first(o.responsavel)||"a manutenção")+" começar";
-  const passos=["Enviado","Fazendo","Resolvido"];
-  return '<div class="tk-c'+(st===2?" ok":"")+(o.prioridade===1&&st<2?" hot":"")+'"><div class="tk-top"><span class="tk-i">'+pb.i+'</span><div class="tk-tx"><b>'+esc(o.titulo)+'</b><span>📍 '+esc(localLabel(o.local))+' · '+esc(first(o.abertoPor)||"Recepção")+' às '+fmtT(o.criadoEm)+'</span></div>'+
-    (o.prioridade===1&&st<2?'<span class="sc-tag late">'+(o.bloqueiaSuite?"PARADA":"URGENTE")+'</span>':'')+'</div>'+
-    (cancel?'':'<div class="tk-steps">'+passos.map((p,i)=>'<div class="tk-s'+(i<=st?" on":"")+(i===st?" cur":"")+'"><i></i><span>'+p+'</span></div>').join("")+'</div>')+
-    '<div class="tk-l">'+esc(linha)+'</div>'+
+    : st===2 ? "🔧 "+(first(o.responsavel)||"Manutenção")+" está fazendo"+(w?" desde "+fmtT(w.desde):"")
+    : "Enviado · esperando "+(first(o.responsavel)||"a manutenção")+" ver"+(o.responsavel?(online(o.responsavel)?" (online agora)":" (avisado no celular)"):"");
+  const passos=["Enviado","Visto","Fazendo","Pronto"];
+  return '<div class="tk-c'+(st===3?" ok":"")+(o.prioridade===1&&st<3?" hot":"")+'"><div class="tk-top"><span class="tk-i">'+pb.i+'</span><div class="tk-tx"><b>'+esc(o.titulo)+'</b><span>📍 '+esc(localLabel(o.local))+' · '+esc(first(o.abertoPor)||"Recepção")+' às '+fmtT(o.criadoEm)+'</span></div>'+
+    (o.prioridade===1&&st<3?'<span class="sc-tag late">'+(o.bloqueiaSuite?"PARADA":"URGENTE")+'</span>':'')+'</div>'+
+    (cancel?'':'<div class="tk-steps" style="--n:4">'+passos.map((p,i)=>'<div class="tk-s'+(i<=st?" on":"")+(i===st?" cur":"")+'"><i></i><span>'+p+'</span></div>').join("")+'</div>')+
+    '<div class="tk-l">'+esc(linha)+'</div>'+(cancel||st===3?'':msgsHTML(o,"rec"))+
     (st===0&&!cancel&&o.abertoPor===S.me?'<button class="sd-b" data-act="chamCancel" data-id="'+o.id+'">Cancelar chamado</button>':'')+'</div>';
 }
 function vRecepcao(){
@@ -2203,6 +2230,7 @@ const LI={
  cal:'<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>',
  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>',
  archive:'<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/>',
+ phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
  spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'
 };
 function li(n,s,c,w){ return '<svg width="'+(s||20)+'" height="'+(s||20)+'" viewBox="0 0 24 24" fill="'+(n==="play"?(c||"currentColor"):"none")+'" stroke="'+(c||"currentColor")+'" stroke-width="'+(w||1.9)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(LI[n]||LI.wrench)+'</svg>'; }
@@ -2246,6 +2274,7 @@ function sheetTec(F){
   if(isV2()) h+=v2Passos(o);
   h+='<div class="kv2">'+[["Onde",localLabel(o.local)],[(o.ajudantes||[]).length?"Equipe":"Pedido por",(o.ajudantes||[]).length?quemTxt(o):quem],["Prazo",o.prazo?(diffDays(o.prazo)===0?"Hoje":fmtD(o.prazo)):"Sem prazo"],["Tempo previsto",o.tempo?fmtMin(o.tempo):"—"]].map(([k,v])=>'<div><span>'+k+'</span><b>'+esc(v)+'</b></div>').join("")+'</div>';
   if(o.descricao && o.descricao!==o.titulo) h+='<div class="tec-d">'+esc(o.descricao)+'</div>';
+  if(o.origem==="recepcao"&&o.status!=="triagem") h+='<div class="lbl2"><span>'+li("phone",13)+' CONVERSA COM A RECEPÇÃO</span></div>'+msgsHTML(o,"tec");
   if(o.checklist.length) h+='<div class="lbl2"><span>ETAPAS</span><span>'+o.checklist.filter(c=>c.ok).length+' de '+o.checklist.length+'</span></div><div class="et2">'+o.checklist.map((c,i)=>'<label class="'+(c.ok?"ok":"")+'"><input type="checkbox" data-act="ck" data-i="'+i+'"'+(c.ok?" checked":"")+'><span>'+esc(c.t)+'</span></label>').join("")+'</div>';
   if(isOpen(o)&&o.status!=="triagem"&&!(isV2()&&S.role==="tecnico")) h+=devLink(o);
   if(o.status==="andamento") h+='<div class="field"><label for="fSol">O que você fez? <span class="muted">(se quiser)</span></label><textarea id="fSol" class="inp" data-of="solucao" style="min-height:54px">'+esc(o.solucao)+'</textarea></div>';
@@ -2437,7 +2466,7 @@ function vPaPum(){
   tasks.forEach(o=>{ if(o.status==="aguardando"){ dp++; return; } const dd=diffDays(o.prazo); if(dd===null||dd>0) dp++; else if(dd<0) at++; else hj++; });
   hj+=d.rotPend.length;
   pvs.forEach(p=>{ const dd=diffDays(prevDue(p)); if(prevMulti(p)&&prevProg(p).n>0) hj++; else if(dd<0) at++; else if(dd===0) hj++; else dp++; });
-  let h='<div class="pp-top"><div><div class="hd2-d">'+esc(dateLong())+'</div><h1>'+esc(greeting())+'</h1></div></div>'+trav+installBanner()+pushCard()+diaCard({fz, hoje:hj, atras:at, depois:dp, ult:ultO?ultO.titulo:""});
+  let h='<div class="pp-top"><div><div class="hd2-d">'+esc(dateLong())+'</div><h1>'+esc(greeting())+'</h1></div></div>'+recFaixa()+trav+installBanner()+pushCard()+diaCard({fz, hoje:hj, atras:at, depois:dp, ult:ultO?ultO.titulo:""});
   // cores de cada item
   const corRot=r=>{ const k=rotState(r,t).k; return k==="r"?"r":k==="y"?"y":"g"; };
   const corPv=p=>{ if(prevMulti(p)&&prevProg(p).n>0) return "y"; const dd=diffDays(prevDue(p)); return dd<0?"r":dd===0?"y":"g"; };
@@ -2722,6 +2751,42 @@ function msg7(p){
 }
 
 /* ===================== render ===================== */
+/* ===================== LINHA DIRETA RECEPÇÃO ↔ MANUTENÇÃO ===================== */
+const TEC_RESP=["Em 10 min","Estou em outra urgência","Preciso de peça","Preciso de mais 15 min"];
+const REC_RESP=["Convidado já saiu","Pode entrar na suíte","É urgente!","Obrigada!"];
+function ultMsg(o){ const m=o.msgs||[]; return m[m.length-1]||null; }
+function recPrecisa(o){ if(!(o.origem==="recepcao"&&isOpen(o)&&o.status!=="triagem")) return false; if(!o.visto) return o.status==="aberta"; const u=ultMsg(o); return !!(u&&u.de==="rec"); }
+function recFaixa(){
+  if(S.role!=="tecnico") return "";
+  const L=S.os.filter(o=>inUnit(o)&&recPrecisa(o)&&(ehDe(o,S.me)||!o.responsavel)).sort((a,b)=>(a.prioridade-b.prioridade)||String(a.criadoEm).localeCompare(String(b.criadoEm)));
+  if(!L.length) return "";
+  return '<section class="rcf"><div class="rcf-h">'+li("phone",17,"#fff",2.2)+'<b>RECEPÇÃO</b><span>'+(L.length>1?L.length+" chamados":"chamando você")+'</span></div>'+L.map(o=>{
+    const u=ultMsg(o), novoMsg=o.visto&&u&&u.de==="rec", mais=S.rcfMais&&S.rcfMais[o.id];
+    const btns = novoMsg
+      ? '<div class="rcf-q">'+["Ok, entendi","Já estou indo"].concat(TEC_RESP).map(t=>'<button data-act="tecMsg" data-id="'+o.id+'" data-t="'+esc(t)+'">'+esc(t)+'</button>').join("")+'</div>'
+      : '<div class="rcf-a"><button class="go" data-act="recVi" data-id="'+o.id+'">'+li("check",18,"currentColor",2.6)+'Vi, estou indo</button><button class="no" data-act="rcfMais" data-id="'+o.id+'">Agora não dá</button></div>'+
+        (mais?'<div class="rcf-q">'+TEC_RESP.map(t=>'<button data-act="tecMsg" data-id="'+o.id+'" data-t="'+esc(t)+'">'+esc(t)+'</button>').join("")+'</div>':'');
+    return '<div class="rcf-i'+(urgOf(o.prioridade)===1?" hot":"")+'"><div class="rcf-t" data-act="open" data-id="'+o.id+'" role="button" tabindex="0"><b>'+esc(localLabel(o.local))+' · '+esc(o.titulo)+'</b><small>'+esc(first(o.abertoPor)||"Recepção")+' · '+ago(o.criadoEm)+(urgOf(o.prioridade)===1?' · <i>urgente</i>':'')+(o.bloqueiaSuite?' · suíte parada':'')+'</small></div>'+
+      (novoMsg?'<div class="rcf-m">“'+esc(u.t)+'”<small>'+esc(first(u.por)||"Recepção")+' · '+fmtT(u.em)+'</small></div>':'')+btns+'</div>'; }).join("")+'</section>';
+}
+function msgsHTML(o, lado){
+  const m=(o.msgs||[]).slice(-4);
+  let h='';
+  if(m.length) h+='<div class="rcm">'+m.map(x=>'<div class="rcm-b '+(x.de===lado?"eu":"ele")+'"><span>'+esc(x.t)+'</span><small>'+esc(first(x.por)||(x.de==="rec"?"Recepção":"Manutenção"))+' · '+fmtT(x.em)+'</small></div>').join("")+'</div>';
+  if(isOpen(o)) h+='<div class="rcf-q sm">'+(lado==="rec"?REC_RESP:["Vi, estou indo"].concat(TEC_RESP,["Resolvido"])).map(t=>'<button data-act="'+(lado==="rec"?"recMsg":"tecMsg")+'" data-id="'+o.id+'" data-t="'+esc(t)+'">'+esc(t)+'</button>').join("")+'</div>';
+  return h;
+}
+function addMsg(o, de, t){ const c=clone(o); c.msgs=(c.msgs||[]).concat([{id:uid("m"), de, t, por:S.me||(de==="rec"?"Recepção":""), em:nowISO()}]);
+  if(de==="tec"&&!c.visto) c.visto={por:S.me, em:nowISO()};
+  hist(c,(de==="rec"?"Recepção":"Manutenção")+": "+t); c.atualizadoEm=nowISO(); write("os",c); haptic();
+  if(S.form&&S.form.o&&S.form.o.id===c.id){ S.form.o=clone(c); refreshSheet(); } return c; }
+function presInit(){
+  try{ if(presInit.c||!sb||typeof sb.channel!=="function") return; const c=sb.channel("luv_online",{config:{presence:{key:S.cpf||uid("x")}}}); if(typeof c.track!=="function") return; presInit.c=c;
+    c.on("presence",{event:"sync"},()=>{ try{ const st=c.presenceState(); S.online={}; Object.values(st).forEach(arr=>(arr||[]).forEach(p=>{ if(p&&p.nome) S.online[p.nome]=p.em||true; })); render(); }catch(e){} });
+    c.subscribe(async s=>{ if(s==="SUBSCRIBED"){ try{ await c.track({nome:S.me||"", papel:S.role||"", em:nowISO()}); }catch(e){} } });
+  }catch(e){}
+}
+function online(nome){ return !!(S.online&&S.online[nome]); }
 /* ===================== LAYOUT NOVO (2.0) ===================== */
 function isV2(){ if(S.lay===undefined){ try{ S.lay=localStorage.getItem("luvman.layout")||"v2"; }catch(e){ S.lay="v2"; } } return S.lay!=="classico"; }
 function v2Ring(feitas, total){
@@ -2759,6 +2824,7 @@ function vHoje(){
   const frase = at ? (hj?"Comece pelas atrasadas e depois as de hoje":"Coloque em dia o que ficou para trás") : hj ? (fz?(hj===1?"Falta 1 para fechar o dia":"Faltam "+hj+" para fechar o dia"):"Bora começar? "+hj+(hj>1?" para hoje":" para hoje")) : fz ? "Dia fechado. Mandou bem!" : "Nada marcado para hoje";
   const dchips=[at?'<button class="v2dc r" data-act="v2q" data-v="atr">'+at+(at>1?" atrasadas":" atrasada")+'</button>':'', hj?'<button class="v2dc y" data-act="v2q" data-v="hoje">'+hj+' para hoje</button>':'', dp?'<button class="v2dc n" data-act="v2q" data-v="dep">'+dp+' nos próximos dias</button>':''].join("");
   let h='<header class="v2hero">'+v2Ring(fz,total)+'<div class="v2hero-t"><small>'+esc(dateLong())+'</small><h1>'+esc(greeting())+'</h1><span>'+esc(frase)+'</span>'+(dchips?'<div class="v2dcs">'+dchips+'</div>':'')+'</div></header>';
+  h+=recFaixa();
   if(travado(eu)) h+='<div class="banner warn" style="margin-top:12px">🔒 Você está <b>travado em '+esc(curUnit().nome)+'</b>: não recebe tarefas daqui até a gerência liberar.</div>';
   h+=installBanner()+pushCard();
   const devs=S.os.filter(o=>inUnit(o)&&o.status==="triagem"&&o.devolvida&&o.devolvida.por===S.me);
@@ -2806,8 +2872,9 @@ function vRecepcaoV2(){
   const list=suites(), sts=list.map(n=>localState("S:"+n)), fora=sts.filter(s=>s.k==="bloq").length, work=list.filter(n=>ativAt("S:"+n).length).length;
   const abertoEm=new Set(abertos.map(o=>o.local)), tecs=tecnicosDaUnidade().filter(e=>!travado(e));
   const at=S.ativ.filter(ativOk).find(a=>(a.unidade||S.cfg.unidades[0].id)===curUnit().id&&a.id!==S.cpf);
-  const pill = at ? first(at.nome)+" na "+localLabel(at.local) : tecs.length ? "Manutenção: "+tecs.slice(0,2).map(e=>first(e.nome)).join(", ") : "";
-  let h='<div class="v2top"><div><small>Recepção · '+esc(curUnit().nome)+'</small><h1>Oi, '+esc(first(S.me)||"Recepção")+'</h1></div>'+(pill?'<span class="v2pill"><i></i>'+esc(pill)+'</span>':'')+'</div>'+installBanner()+pushCard();
+  const onl=tecs.filter(e=>online(e.nome));
+  const pill = at ? first(at.nome)+" na "+localLabel(at.local) : onl.length ? onl.slice(0,2).map(e=>first(e.nome)).join(", ")+" online agora" : tecs.length ? tecs.slice(0,2).map(e=>first(e.nome)).join(", ")+" · avisado no celular" : "";
+  let h='<div class="v2top"><div><small>Recepção · '+esc(curUnit().nome)+'</small><h1>Oi, '+esc(first(S.me)||"Recepção")+'</h1></div>'+(pill?'<span class="v2pill'+(at||onl.length?"":" off")+'"><i></i>'+esc(pill)+'</span>':'')+'</div>'+installBanner()+pushCard();
   h+='<section class="v2cham"><h2>Chamar manutenção</h2><div class="v2cham-l">Toque na suíte com problema</div><div class="v2su">'+
     list.map((n,i)=>{ const k=sts[i].k, ab=abertoEm.has("S:"+n); return '<button data-act="newAt" data-local="S:'+n+'" class="'+(k==="bloq"?"bloq":ab?"ab":"")+'" aria-label="Suíte '+n+(ab?", já tem chamado":"")+'">'+n+'</button>'; }).join("")+
     '</div><div class="v2cham-r"><button data-act="new">'+li("pin",17)+'Área comum ou outro lugar</button></div><div class="v2leg"><span><i class="ab"></i>já tem chamado</span><span><i class="bloq"></i>fora de venda</span></div></section>';
@@ -3622,6 +3689,10 @@ const A = {
   grpSel(el){ S.grpSel=S.grpSel||{}; S.grpSel[el.dataset.k]=el.dataset.id; haptic(); render(); },
   modoEntrar(){ const t=S.cfg.equipe.find(e=>e.papel==="tecnico"&&(!(e.unidades||[]).length||e.unidades.includes(curUnit().id)));
     S.modo={quem:t?t.nome:S.me}; try{ localStorage.setItem("luvman.modo",JSON.stringify(S.modo)); }catch(e){} S.tab="painel"; render(); window.scrollTo({top:0}); },
+  recVi(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=addMsg(o,"tec","Vi, estou indo"); toast("A recepção foi avisada", true); },
+  rcfMais(el){ S.rcfMais=S.rcfMais||{}; S.rcfMais[el.dataset.id]=!S.rcfMais[el.dataset.id]; haptic(); render(); },
+  tecMsg(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; addMsg(o,"tec",el.dataset.t); toast("Enviado para a recepção", true); },
+  recMsg(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; addMsg(o,"rec",el.dataset.t); toast("Enviado para a manutenção", true); },
   v2pick(el){ S.v2pick=el.dataset.k||null; haptic(); render(); window.scrollTo({top:0,behavior:"smooth"}); },
   v2q(el){ const n=document.getElementById("v2q-"+el.dataset.v); if(n){ n.scrollIntoView({behavior:"smooth",block:"start"}); haptic(); } else { const k=el.dataset.v; const it=v2Itens().itens.find(x=>x.q===k); if(it){ S.v2pick=it.key; render(); window.scrollTo({top:0,behavior:"smooth"}); } } },
   v2f(el){ S.v2f=el.dataset.v; haptic(); render(); },
