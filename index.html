@@ -1632,12 +1632,12 @@ function titleFrom(t){
 /* ===================== Supabase ===================== */
 let sb=null, started=false;
 function loadLocal(){
-  try{ const j=JSON.parse(localStorage.getItem(LS)||"null"); if(j){ S.os=j.os||[]; S.prev=j.prev||[]; S.ativ=j.ativ||[]; S.cfg=normCfg(j.cfg); S.hasCache=true; } }catch(e){}
+  try{ const j=JSON.parse(localStorage.getItem(LS)||"null"); if(j){ S.os=j.os||[]; S.prev=j.prev||[]; S.ativ=j.ativ||[]; S.cfg=normCfg(j.cfg); S.hasCache=true; S.cacheOwner=j.owner||""; } }catch(e){}
   try{ S.unit=localStorage.getItem(LS_UNIT); }catch(e){}
-  try{ S.modo=JSON.parse(localStorage.getItem("luvman.modo")||"null"); }catch(e){}
+  S.modo=null; try{ localStorage.removeItem("luvman.modo"); }catch(e){}
   try{ const th=localStorage.getItem(LS_THEME); if(th) document.documentElement.dataset.theme=th; }catch(e){}
 }
-function cacheSave(){ if(S.role==="pendente") return; try{ localStorage.setItem(LS, JSON.stringify({os:S.os, prev:S.prev, cfg:S.cfg, ativ:S.ativ})); }catch(e){} }
+function cacheSave(){ if(S.role==="pendente") return; try{ localStorage.setItem(LS, JSON.stringify({owner:S.cpf||"", os:S.os, prev:S.prev, cfg:S.cfg, ativ:S.ativ})); }catch(e){} }
 function upsert(arr,obj){ const i=arr.findIndex(x=>x.id===obj.id); if(i>=0) arr[i]=obj; else arr.push(obj); }
 function netErr(e){
   const m=(e&&e.message)||"";
@@ -1764,7 +1764,7 @@ async function loadAll2(){
   if(!cfgSeen) S.cfg=normCfg(null);
   S.mode="db"; S.hasCache=true;
   whoAmI();
-  if(S.role==="pendente" && !S.cads.some(c=>c.id===S.cpf)){ const md=S.session?.user?.user_metadata||{}; if(md.nome){ const row={colecao:"cadastro", id:S.cpf, data:{nome:md.nome, cpf:S.cpf, whats:md.whats||"", em:nowISO()}, atualizado_em:nowISO()}; const {error}=await sb.from("man_docs").upsert(row); if(!error) applyRow(row); } }
+  if(S.role==="pendente" && !S.cads.some(c=>c.id===S.cpf)){ const md=Object.assign({}, S.session?.user?.user_metadata||{}); if(!md.nome&&isRec(S.cpf)) md.nome="Recepção"; if(md.nome){ const row={colecao:"cadastro", id:S.cpf, data:{nome:md.nome, cpf:S.cpf, whats:md.whats||"", em:nowISO()}, atualizado_em:nowISO()}; const {error}=await sb.from("man_docs").upsert(row); if(!error) applyRow(row); } }
   cacheSave(); render();
 }
 function lastAcc(){ try{ return JSON.parse(localStorage.getItem("luvman.ult")||"null"); }catch(e){ return null; } }
@@ -1783,6 +1783,9 @@ async function start(){
   if(location.hash==="#relatorio") setTimeout(()=>{ if(isChefe()) A.relOpen(); }, 2500);
   setTimeout(()=>{ pushInit(); pushLogin(); }, 1200);
   S.undo=null; const tt=document.getElementById("toast"); if(tt) tt.classList.remove("on","act");
+  const quem=((S.session&&S.session.user&&S.session.user.email)||"").split("@")[0];
+  if(S.hasCache && S.cacheOwner!==quem){ S.os=[]; S.prev=[]; S.ativ=[]; S.cads=[]; S.cfg=normCfg(null); S.hasCache=false; S.modo=null; S.v2pick=null; }
+  S.cacheOwner=quem;
   if(!S.hasCache) S.mode="loading";
   hideLogin(); setTimeout(()=>{ let seen=false; try{ seen=localStorage.getItem("luvman.guia")==="1"; }catch(e){} if(!seen && (S.role==="tecnico"||S.role==="recepcao") && !S.form) openSheet({type:"guia", i:0}); }, 1800); S.tab="painel"; S.f={status:"abertas", resp:"", sem:"", urg:0}; S.me=""; render();
   if(started){ loadAll(); return; }
@@ -2973,17 +2976,17 @@ function render(){
   if(tec||rec) fab.hidden=true;
   const fn= pend ? vPendente : ({painel:(tec?(isV2()?vHoje:vPaPum):rec?(isV2()?vRecepcaoV2:vRecepcao):modoAtivo()?vModoTec:vPainel), suites:vSuites, prev:vRot, equipe:vEquipe, ajustes:vAjustes}[S.tab] || vPainel);
   const ae=document.activeElement, aid=(ae&&v.contains(ae))?ae.id:null, apos=ae&&ae.selectionStart;
-  try{ if(S.mode!=="loading"&&["tecnico","recepcao","supervisor","gerente"].includes(S.role)) localStorage.setItem("luvman.role",S.role); }catch(e){}
+  try{ if(S.mode!=="loading"&&["tecnico","recepcao","supervisor","gerente"].includes(S.role)) localStorage.setItem("luvman.role",JSON.stringify({k:S.cpf,r:S.role})); }catch(e){}
   const wasSk=v.dataset.sk==="1", nowSk=(S.mode==="loading" && !S.hasCache);
   v.innerHTML = nowSk ? skeleton() : fn(); v.dataset.sk=nowSk?"1":"";
-  if(nowSk){ fab.hidden=true; const nc2=document.querySelector(".nav-c"); if(nc2) nc2.hidden=true; }
+  if(nowSk){ fab.hidden=true; const nc2=document.querySelector(".nav-c"); if(nc2) nc2.hidden=true; if(roleView()==="carregando") document.querySelector(".nav").hidden=true; }
   if(wasSk && !nowSk){ v.classList.remove("fadein"); void v.offsetWidth; v.classList.add("fadein"); }
   if(S.tab!==S.lastTab){ v.classList.remove("enter"); void v.offsetWidth; v.classList.add("enter"); S.lastTab=S.tab; }
   if(aid){ const n=document.getElementById(aid); if(n){ n.focus({preventScroll:true}); try{ if(apos!=null&&n.setSelectionRange) n.setSelectionRange(apos,apos); }catch(e){} } }
   enhanceSelects(v); enhanceSelects(document.querySelector(".side"));
   if(S.form) refreshSheet();
 }
-function roleView(){ if(S.mode==="loading"&&!S.hasCache){ try{ const r=localStorage.getItem("luvman.role"); if(r) return r; }catch(e){} } return S.role; }
+function roleView(){ if(S.mode==="loading"&&!S.hasCache){ try{ const r=JSON.parse(localStorage.getItem("luvman.role")||"null"); if(r&&r.r&&r.k===S.cacheOwner) return r.r; }catch(e){} return "carregando"; } return S.role; }
 function skeleton(){
   const role=roleView();
   if(role==="tecnico"||role==="recepcao"){
@@ -3384,7 +3387,7 @@ function vEquipe(){
   let h='<div class="sec-h" style="margin:0"><div><h1>Equipe</h1><p class="sub">Quem é quem, o que cada um cuida e como entra no app.</p></div><button class="btn" data-act="addPerson">Adicionar pessoa</button>'+(S.cfg.unidades.length>1?'<button class="btn ghost" data-act="addRecUnit">+ Recepção de '+esc(curUnit().nome)+'</button>':'')+'</div>'+segEq;
   const cadsV=S.cads.filter(c=>fullAccess()||!c.unidade||allowedUnits().some(u=>u.id===c.unidade));
   if(cadsV.length) h+='<section class="tri-box sec"><div class="sec-h"><h2>👤 Pedidos de acesso <span class="cnt">'+cadsV.length+'</span></h2><span class="muted" style="font-size:13px">Escolha: técnico ou recepção</span></div><div class="cards">'+
-    cadsV.slice().sort((a,b)=>String(b.em).localeCompare(String(a.em))).map(c=>'<div class="card"><div class="req"><span class="me-av">'+esc(String(c.nome||"?").split(" ").slice(0,2).map(x=>x[0]).join("").toUpperCase())+'</span><div><b>'+esc(c.nome||"Sem nome")+'</b><div class="muted" style="font-size:13px">CPF '+esc(maskCpf(c.cpf||c.id))+(c.whats?' · '+esc(c.whats):'')+(c.unidade&&S.cfg.unidades.length>1?' · 🔒 '+esc(unitNames([c.unidade])):'')+(c.em?' · '+ago(c.em):'')+'</div></div></div>'+
+    cadsV.slice().sort((a,b)=>String(b.em).localeCompare(String(a.em))).map(c=>'<div class="card"><div class="req"><span class="me-av">'+esc(String(c.nome||"?").split(" ").slice(0,2).map(x=>x[0]).join("").toUpperCase())+'</span><div><b>'+esc(c.nome||"Sem nome")+'</b><div class="muted" style="font-size:13px">'+(isRec(c.cpf||c.id)?'Usuário '+esc(c.cpf||c.id):'CPF '+esc(maskCpf(c.cpf||c.id)))+(c.whats?' · '+esc(c.whats):'')+(c.unidade&&S.cfg.unidades.length>1?' · 🔒 '+esc(unitNames([c.unidade])):'')+(c.em?' · '+ago(c.em):'')+'</div></div></div>'+
     '<div class="card-a"><button class="btn sm pri" data-act="aprovar" data-id="'+esc(c.id)+'">🔧 Técnico</button><button class="btn sm" data-act="aprovarRec" data-id="'+esc(c.id)+'">📣 Recepção</button><button class="btn sm ghost danger" data-act="recusar" data-id="'+esc(c.id)+'">Recusar</button></div></div>').join("")+'</div></section>';
   if(S.role==="setup") h+='<div class="alert sec" style="background:var(--brass-soft);color:var(--brass-ink)">Primeiro passo: no primeiro cartão, coloque o seu nome e o seu CPF. Você vira Supervisor na hora.</div>';
   h+='<div class="aviso sec"><div><h2>☀️ Aviso das 7h</h2><p class="sub">Todo dia às 7h cada pessoa recebe no WhatsApp as pendências dela, por cor, a rotina do dia e o que ficou de ontem.</p></div><button class="btn brass" data-act="aviso" data-i="-1">Ver os avisos de hoje</button></div>';
@@ -3873,11 +3876,14 @@ const A = {
   async reqUnit(el){ const meu=S.cads.find(c=>c.id===S.cpf); if(!meu) return; const d=Object.assign({},meu); delete d.id; d.unidade=el.dataset.u;
     const {error}=await sb.from("man_docs").upsert({colecao:"cadastro", id:S.cpf, data:d, atualizado_em:nowISO()}); if(error){ netErr(error); return; } upsert(S.cads, Object.assign({},d,{id:S.cpf})); haptic(); toast("Unidade escolhida", true); render(); },
   recheck(){ loadAll().then(()=>{ if(S.role==="pendente") toast("Ainda aguardando a gerência"); else toast("Acesso liberado!", true); }); },
-  aprovar(el, papelNovo){ const c=S.cads.find(x=>x.id===el.dataset.id); if(!c) return; const cpf=digits(c.cpf||c.id);
-    if(S.cfg.equipe.some(e=>digits(e.cpf)===cpf)){ toast("Essa pessoa já está na equipe"); }
+  aprovar(el, papelNovo){ const c=S.cads.find(x=>x.id===el.dataset.id); if(!c) return; const cpf=chaveCpf(c.cpf||c.id);
+    if(isRec(cpf)) papelNovo="recepcao";
+    if(!cpf){ toast("Pedido sem CPF ou usuário. Peça para a pessoa entrar de novo."); return; }
+    const ja=S.cfg.equipe.find(e=>chaveCpf(e.cpf)===cpf);
+    if(ja){ if(isRec(cpf)&&ja.papel!=="recepcao"){ ja.papel="recepcao"; } toast("Essa conta já está na equipe"); }
     else { const ph=S.cfg.equipe.length===1 && !digits(S.cfg.equipe[0].cpf) && S.cfg.equipe[0].nome==="Manutenção" && !S.os.some(o=>o.responsavel==="Manutenção");
       const uu=(!fullAccess()||S.cfg.unidades.length>1) ? [ (c.unidade && allowedUnits().some(u=>u.id===c.unidade)) ? c.unidade : curUnit().id ] : [];
-      const pessoa={id:uid("e"), nome:c.nome||"Técnico", whats:c.whats||"", cats:[], cpf, papel:(papelNovo==="recepcao"?"recepcao":"tecnico"), unidades:uu};
+      const pessoa={id:uid("e"), nome:isRec(cpf)?(c.nome&&!/^t[ée]cnico$/i.test(c.nome)?c.nome:"Recepção"):(c.nome||"Técnico"), whats:c.whats||"", cats:[], cpf, papel:(papelNovo==="recepcao"?"recepcao":"tecnico"), unidades:uu};
       if(ph) S.cfg.equipe=[pessoa]; else S.cfg.equipe.push(pessoa); }
     S.cads=S.cads.filter(x=>x.id!==c.id); saveCfg();
     sb.from("man_docs").delete().eq("colecao","cadastro").eq("id",c.id).then(({error})=>{ if(error) netErr(error); });
