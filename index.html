@@ -1246,12 +1246,23 @@ body.v2{--brass:#E0175A;--brass-ink:#B0104A;--brass-soft:#FDE6EE}
 .v2r{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border-top:1px solid var(--line);color:var(--ink-3);min-height:60px}
 .v2r:first-child{border-top:0}
 .v2r:active{background:var(--surface-2)}
-.v2r>span{flex:1;min-width:0;display:grid;gap:2px}
-.v2r b{font-size:15px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v2r>.v2rt{flex:1;min-width:0;display:grid;gap:2px}
+.v2r b{font-size:15px;font-weight:700;color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
 .v2r small{font-size:12.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v2ic{width:42px;height:42px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--g-soft);color:var(--g)}
+.v2ic.c-r{background:var(--r-soft);color:var(--r)}.v2ic.c-y{background:var(--y-soft);color:var(--y)}
+.v2inc{display:flex;align-items:center;gap:4px;color:var(--ink-3)!important;font-size:11.5px!important}
+.v2r .tg{margin-left:4px}
 .v2dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--g)}
 .v2dot.c-r{background:var(--r)}.v2dot.c-y{background:var(--y)}
 .v2and{font-style:normal;font-size:11px;font-weight:800;color:#3D6CA0;background:var(--p3-soft);padding:4px 8px;border-radius:99px}
+.v2dcs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.v2dc{border:0;font:700 12px var(--font);padding:6px 10px;border-radius:99px;cursor:pointer;min-height:30px}
+.v2dc.r{background:#FF6F61;color:#2A0E1C}.v2dc.y{background:#F2C14E;color:#2A0E1C}.v2dc.n{background:rgba(255,255,255,.14);color:#fff}
+.v2gh{display:flex;align-items:center;gap:8px;margin:14px 4px 8px;font-size:13px;font-weight:800;color:var(--ink);scroll-margin-top:90px}
+.v2gh:first-of-type{margin-top:4px}
+.v2gh i{width:9px;height:9px;border-radius:50%;background:var(--ink-3)}.v2gh.r i{background:var(--r)}.v2gh.y i{background:var(--y)}
+.v2gh span{margin-left:auto;font-size:12px;color:var(--ink-3)}
 .v2hint{font-size:12.5px;color:var(--ink-3);text-align:center;margin:10px 0 0}
 .v2done{all:unset;box-sizing:border-box;cursor:pointer;width:100%;margin-top:14px;display:flex;align-items:center;gap:10px;background:var(--g-soft);color:var(--g);border-radius:14px;padding:13px 16px;font-weight:700;font-size:14px}
 .v2done span{flex:1}
@@ -2276,7 +2287,7 @@ function cardPP(it){
   const B=(act,id,txt,cls)=>'<button class="pp-b '+cls+'" data-act="'+act+'" data-id="'+id+'">'+txt+'</button>';
   if(it.k==="os"){ const o=it.o, k=cor(o), and=o.status==="andamento", agu=o.status==="aguardando";
     const tg=urgOf(o.prioridade)===1?'<span class="tg tg-rs">URGENTE</span>':sem(o).k==="r"?'<span class="tg tg-r">ATRASADA</span>':'';
-    return '<div class="pp t-'+k+'"><div class="pp-h" data-act="open" data-id="'+o.id+'" role="button" tabindex="0"><span class="pp-i">'+catIcon(o.categoria,22)+'</span><span class="pp-t"><b>'+esc(o.titulo)+'</b><span>'+esc(localLabel(o.local))+(o.origem==="recepcao"?" · pedido da recepção":"")+((o.ajudantes||[]).length?" · com "+esc([o.responsavel].concat(o.ajudantes).filter(n=>n&&n!==S.me).map(first).join(", ")):"")+'</span></span>'+tg+'</div>'+
+    return '<div class="pp t-'+k+'"><div class="pp-h" data-act="open" data-id="'+o.id+'" role="button" tabindex="0"><span class="pp-i">'+catIcon(o.categoria,22)+'</span><span class="pp-t"><b>'+esc(o.titulo)+'</b><span>'+esc(localLabel(o.local))+(o.origem==="recepcao"?" · pedido da recepção":"")+(isV2()&&o.criadoEm?" · incluída em "+fmtD(localDate(o.criadoEm)):"")+((o.ajudantes||[]).length?" · com "+esc([o.responsavel].concat(o.ajudantes).filter(n=>n&&n!==S.me).map(first).join(", ")):"")+'</span></span>'+tg+'</div>'+
       (and?'<button class="pp-l" data-act="tvoltar" data-id="'+o.id+'">↩ Comecei sem querer · voltar para a fazer</button>':'')+
       (S.role==="tecnico"&&!agu?devLink(o):'')+
       (agu?B("open",o.id,li("clock",19)+" ESPERANDO PEÇA","n"):and?B("tdone",o.id,li("check",20,"#fff",2.6)+" PRONTO","ok"):B("tstart",o.id,"▶ FAZER","go"))+'</div>'; }
@@ -2717,27 +2728,32 @@ function v2Itens(){
   const isPvOS=o=>{ const p=o.prevId?S.prev.find(x=>x.id===o.prevId):null; return p&&prevMulti(p); };
   const tasks=d.tarefas.filter(o=>!isPvOS(o));
   const {grupos, solo}=agrupar(tasks);
-  const out=[];
+  const out=[]; const incl=iso=>iso?"incluída em "+fmtD(localDate(iso)):"";
+  const qOS=o=>{ if(o.status==="aguardando") return "dep"; if(o.status==="andamento") return "hoje"; const dd=diffDays(o.prazo); return dd===null||dd>0?"dep":dd<0?"atr":"hoje"; };
   grupos.forEach(G=>{ const c=["r","y","g"][Math.min(...G.itens.map(o=>ord[cor(o)]))]||"y", and=G.itens.some(o=>o.status==="andamento");
-    out.push({key:"g:"+G.key, kind:"dem", c, and, sc:and?-1:(G.itens.some(o=>urgOf(o.prioridade)===1)?-0.5:ord[c]), tit:semSuite(G.itens[0].titulo)||G.itens[0].titulo, sub:"Demanda · "+G.itens.length+" suítes", h:cardGrupo(G)}); });
-  solo.forEach(o=>{ const agu=o.status==="aguardando", and=o.status==="andamento", c=agu?"g":cor(o), tg=tagOf(o);
-    out.push({key:"o:"+o.id, kind:"dem", c, and, agu, sc:and?-1:agu?9:(urgOf(o.prioridade)===1?-0.5:ord[c]), tit:o.titulo||"Sem título", sub:"Demanda · "+localLabel(o.local)+" · "+tg[0].charAt(0)+tg[0].slice(1).toLowerCase(), h:cardPP({k:"os",o})}); });
+    const qs=G.itens.map(qOS), q=qs.includes("atr")?"atr":qs.includes("hoje")?"hoje":"dep";
+    const ini0=G.itens.map(o=>o.criadoEm).filter(Boolean).sort()[0];
+    out.push({key:"g:"+G.key, kind:"dem", q, c, and, ic:catIcon(G.itens[0].categoria,19), tg:tag2(G.itens.find(o=>o.status==="andamento")||G.itens[0]), inc:incl(ini0), sc:and?-1:(G.itens.some(o=>urgOf(o.prioridade)===1)?-0.5:ord[c]), tit:semSuite(G.itens[0].titulo)||G.itens[0].titulo, sub:"Demanda · "+G.itens.length+" suítes", h:cardGrupo(G)}); });
+  solo.forEach(o=>{ const agu=o.status==="aguardando", and=o.status==="andamento", c=agu?"g":cor(o), tg=tagOf(o), q=qOS(o);
+    out.push({key:"o:"+o.id, kind:"dem", q, c, and, agu, ic:catIcon(o.categoria,19), tg:tag2(o), inc:incl(o.criadoEm), sc:and?-1:agu?9:(urgOf(o.prioridade)===1?-0.5:ord[c]+(q==="dep"?3:0)), tit:o.titulo||"Sem título", sub:"Demanda · "+localLabel(o.local)+(o.responsavel&&o.responsavel!==S.me?" · "+first(o.responsavel):""), h:cardPP({k:"os",o})}); });
   d.rotPend.forEach(r=>{ const k=rotState(r,t).k, c=k==="r"?"r":k==="y"?"y":"g", tarde=r.hora&&r.hora>hh, ini=r.antesDepois&&r.ini&&r.ini[t];
-    out.push({key:"r:"+r.id, kind:"rot", c, and:!!ini, sc:ini?-1:(tarde?8:ord[c]+0.3), tit:r.titulo, sub:"Rotina"+(r.hora?" · "+(tarde?"às ":"até ")+r.hora:" · hoje")+(r.local?" · "+localLabel(r.local):""), h:cardPP({k:"rot",r})}); });
+    out.push({key:"r:"+r.id, kind:"rot", q:k==="r"?"atr":"hoje", c, ic:li("list",19), tg:'<span class="tg '+(k==="r"?"tg-r":"tg-p")+'">'+(k==="r"?"ATRASADA":r.hora?esc(r.hora):"HOJE")+'</span>', and:!!ini, sc:ini?-1:(tarde?8:ord[c]+0.3), tit:r.titulo, sub:"Rotina"+(r.hora?" · "+(tarde?"às ":"até ")+r.hora:" · hoje")+(r.local?" · "+localLabel(r.local):""), h:cardPP({k:"rot",r})}); });
   preventivas().filter(p=>{ if(prevMulti(p)){ const pr=prevProg(p); return pr.n<pr.t && (pr.n>0||prevDue(p)<=t); } return prevDue(p)<=t; }).forEach(p=>{
     const multi=prevMulti(p), pr=multi?prevProg(p):null, dd=diffDays(prevDue(p)), c=multi&&pr.n>0?"y":dd<0?"r":"y";
-    out.push({key:"p:"+p.id, kind:"pv", c, and:false, sc:ord[c]+0.6, tit:p.titulo, sub:"Preventiva · "+(multi?pr.n+" de "+pr.t+" feitas":localLabel(p.local)), h:cardPP({k:"pv",p})}); });
+    out.push({key:"p:"+p.id, kind:"pv", q:multi&&pr.n>0?"hoje":dd<0?"atr":dd===0?"hoje":"dep", c, ic:catIcon(p.categoria,19), tg:'<span class="tg '+(multi&&pr.n>0?"tg-y":dd<0?"tg-r":"tg-y")+'">'+(multi&&pr.n>0?"EM ANDAMENTO":dd<0?"ATRASADA":"HOJE")+'</span>', and:false, sc:ord[c]+0.6, tit:p.titulo, sub:"Preventiva · "+(multi?pr.n+" de "+pr.t+" feitas":localLabel(p.local)), h:cardPP({k:"pv",p})}); });
   out.sort((a,b)=>a.sc-b.sc);
   return {d, itens:out};
 }
 function vHoje(){
   const {d, itens}=v2Itens(), t=todayStr();
-  const fz=d.feitasOS.length+d.rotFeitas.length, total=fz+itens.filter(x=>!x.agu).length, falta=total-fz;
+  const nq=k=>itens.filter(x=>x.q===k).length, at=nq("atr"), hj=nq("hoje"), dp=nq("dep");
+  const fz=d.feitasOS.length+d.rotFeitas.length, total=fz+at+hj, falta=at+hj;
   const eu=S.cfg.equipe.find(e=>e.nome===S.me);
   let agora=itens.find(x=>x.key===S.v2pick) || itens.find(x=>!x.agu) || null;
   if(agora && agora.key!==S.v2pick) S.v2pick=null;
-  const frase = !total ? "Nada marcado para hoje" : !falta ? "Dia fechado. Mandou bem!" : (falta===1?"Falta 1 tarefa":"Faltam "+falta+" tarefas")+(itens.some(x=>x.c==="r"&&!x.agu)?" · tem urgência":"");
-  let h='<header class="v2hero">'+v2Ring(fz,total)+'<div class="v2hero-t"><small>'+esc(dateLong())+'</small><h1>'+esc(greeting())+'</h1><span>'+esc(frase)+'</span></div></header>';
+  const frase = at ? (hj?"Comece pelas atrasadas e depois as de hoje":"Coloque em dia o que ficou para trás") : hj ? (fz?(hj===1?"Falta 1 para fechar o dia":"Faltam "+hj+" para fechar o dia"):"Bora começar? "+hj+(hj>1?" para hoje":" para hoje")) : fz ? "Dia fechado. Mandou bem!" : "Nada marcado para hoje";
+  const dchips=[at?'<button class="v2dc r" data-act="v2q" data-v="atr">'+at+(at>1?" atrasadas":" atrasada")+'</button>':'', hj?'<button class="v2dc y" data-act="v2q" data-v="hoje">'+hj+' para hoje</button>':'', dp?'<button class="v2dc n" data-act="v2q" data-v="dep">'+dp+' nos próximos dias</button>':''].join("");
+  let h='<header class="v2hero">'+v2Ring(fz,total)+'<div class="v2hero-t"><small>'+esc(dateLong())+'</small><h1>'+esc(greeting())+'</h1><span>'+esc(frase)+'</span>'+(dchips?'<div class="v2dcs">'+dchips+'</div>':'')+'</div></header>';
   if(travado(eu)) h+='<div class="banner warn" style="margin-top:12px">🔒 Você está <b>travado em '+esc(curUnit().nome)+'</b>: não recebe tarefas daqui até a gerência liberar.</div>';
   h+=installBanner()+pushCard();
   const devs=S.os.filter(o=>inUnit(o)&&o.status==="triagem"&&o.devolvida&&o.devolvida.por===S.me);
@@ -2754,7 +2770,9 @@ function vHoje(){
     const vis=resto.filter(x=>f==="all"||x.kind===f);
     h+='<div class="v2lbl"><span>DEPOIS</span></div>';
     if(chips.length>2) h+='<div class="v2chips" role="group" aria-label="Filtrar">'+chips.map(([k,l,c])=>'<button data-act="v2f" data-v="'+k+'" aria-pressed="'+(f===k)+'">'+l+' <i>'+c+'</i></button>').join("")+'</div>';
-    h+='<div class="v2list">'+(vis.length?vis:resto).map(x=>'<button class="v2r" data-act="v2pick" data-k="'+esc(x.key)+'"><i class="v2dot c-'+x.c+'"></i><span><b>'+esc(x.tit)+'</b><small>'+esc(x.agu?"Esperando peça · "+x.sub.replace(/^Demanda · /,""):x.sub)+'</small></span>'+(x.and?'<em class="v2and">fazendo</em>':'')+li("chev",16)+'</button>').join("")+'</div>';
+    const rowH=x=>'<button class="v2r" data-act="v2pick" data-k="'+esc(x.key)+'"><span class="v2ic c-'+x.c+'">'+x.ic+'</span><span class="v2rt"><b>'+esc(x.tit)+'</b><small>'+esc(x.agu?"Esperando peça · "+x.sub.replace(/^Demanda · /,""):x.sub.replace(/^Demanda · /,""))+'</small>'+(x.inc?'<small class="v2inc">'+li("cal",12)+esc(x.inc)+'</small>':'')+'</span>'+(x.and?'<em class="v2and">fazendo</em>':(x.tg||""))+li("chev",16)+'</button>';
+    const lista=vis.length?vis:resto, GQ=[["atr","Atrasadas","r"],["hoje","Hoje","y"],["dep","Próximos dias","n"]];
+    h+=GQ.map(([k,l,cl])=>{ const g=lista.filter(x=>x.q===k); return g.length?'<div class="v2gh '+cl+'" id="v2q-'+k+'"><i></i>'+l+'<span>'+g.length+'</span></div><div class="v2list">'+g.map(rowH).join("")+'</div>':''; }).join("");
     h+='<p class="v2hint">Toque numa tarefa para fazer ela agora.</p>';
   }
   if(fz) h+='<button class="v2done" data-act="arq">'+li("check",17,"currentColor",2.6)+'<span>'+fz+(fz>1?" concluídas hoje":" concluída hoje")+'</span><b>Ver</b></button>';
@@ -3594,6 +3612,7 @@ const A = {
   modoEntrar(){ const t=S.cfg.equipe.find(e=>e.papel==="tecnico"&&(!(e.unidades||[]).length||e.unidades.includes(curUnit().id)));
     S.modo={quem:t?t.nome:S.me}; try{ localStorage.setItem("luvman.modo",JSON.stringify(S.modo)); }catch(e){} S.tab="painel"; render(); window.scrollTo({top:0}); },
   v2pick(el){ S.v2pick=el.dataset.k||null; haptic(); render(); window.scrollTo({top:0,behavior:"smooth"}); },
+  v2q(el){ const n=document.getElementById("v2q-"+el.dataset.v); if(n){ n.scrollIntoView({behavior:"smooth",block:"start"}); haptic(); } else { const k=el.dataset.v; const it=v2Itens().itens.find(x=>x.q===k); if(it){ S.v2pick=it.key; render(); window.scrollTo({top:0,behavior:"smooth"}); } } },
   v2f(el){ S.v2f=el.dataset.v; haptic(); render(); },
   modoVer(el){ S.modo={quem:el.dataset.n}; try{ localStorage.setItem("luvman.modo",JSON.stringify(S.modo)); }catch(e){} S.tab="painel"; render(); window.scrollTo({top:0}); },
   layout(el){ S.lay=el.dataset.v; try{ localStorage.setItem("luvman.layout",S.lay); }catch(e){} haptic(); render(); toast(S.lay==="classico"?"Layout clássico ativado":"Layout novo ativado", true); },
