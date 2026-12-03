@@ -2153,6 +2153,9 @@ function avisoAoVivo(antes, depois, novo){
   }
   if(S.role==="tecnico" && novo && ehDe(depois,S.me) && depois.status==="aberta"){ toast("📣 Novo chamado: "+localLabel(depois.local)); ding(2); }
 }
+function avisoURL(){ return CFG.AVISO_WEBHOOK_URL || (CFG.IA_WEBHOOK_URL ? CFG.IA_WEBHOOK_URL.replace(/luv-manutencao-ia\/?$/,"luv-manutencao-aviso") : ""); }
+async function avisar(tipo, c, p){ const u=avisoURL(); if(!u||!c) return; try{ if(p) await p; }catch(e){}
+  try{ await fetch(u,{method:"POST", keepalive:true, headers:{"Content-Type":"application/json"}, body:JSON.stringify({tipo, id:c.id, unidade:c.unidade||"", em:nowISO()})}); }catch(e){} }
 function suiteSelo(o){ if(o.origem!=="recepcao"||!isOpen(o)) return ""; return o.suiteLivre?'<div class="selo ok">'+li("check",17,"currentColor",2.6)+'Suíte livre · pode entrar <small>liberada às '+fmtT(o.suiteLivre.em)+'</small></div>':'<div class="selo">'+li("door",17)+'Aguardando a recepção liberar a suíte</div>'; }
 function linhaTempo(o){
   const ev=[["enviado",o.criadoEm]];
@@ -2842,7 +2845,7 @@ function msgsHTML(o, lado){
 }
 function addMsg(o, de, t){ const c=clone(o); c.msgs=(c.msgs||[]).concat([{id:uid("m"), de, t, por:S.me||(de==="rec"?"Recepção":""), em:nowISO()}]);
   if(de==="tec"&&!c.visto) c.visto={por:S.me, em:nowISO()};
-  hist(c,(de==="rec"?"Recepção":"Manutenção")+": "+t); c.atualizadoEm=nowISO(); write("os",c); haptic();
+  hist(c,(de==="rec"?"Recepção":"Manutenção")+": "+t); c.atualizadoEm=nowISO(); const pw=write("os",c); if(de==="tec"&&t==="Vi, estou indo"&&c.origem==="recepcao") avisar("visto",c,pw); haptic();
   if(S.form&&S.form.o&&S.form.o.id===c.id){ S.form.o=clone(c); refreshSheet(); } return c; }
 function presInit(){
   try{ if(presInit.c||!sb||typeof sb.channel!=="function") return; const c=sb.channel("luv_online",{config:{presence:{key:S.cpf||uid("x")}}}); if(typeof c.track!=="function") return; presInit.c=c;
@@ -3763,10 +3766,10 @@ const A = {
   grpSel(el){ S.grpSel=S.grpSel||{}; S.grpSel[el.dataset.k]=el.dataset.id; haptic(); render(); },
   modoEntrar(){ const t=S.cfg.equipe.find(e=>e.papel==="tecnico"&&(!(e.unidades||[]).length||e.unidades.includes(curUnit().id)));
     S.modo={quem:t?t.nome:S.me}; try{ localStorage.setItem("luvman.modo",JSON.stringify(S.modo)); }catch(e){} S.tab="painel"; render(); window.scrollTo({top:0}); },
-  recCobrar(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); c.cobrancas=(c.cobrancas||0)+1; c.ultCobranca=nowISO(); hist(c,"Recepção cobrou ("+c.cobrancas+"x)"); c.atualizadoEm=nowISO(); write("os",c); haptic(); toast("Cobrança enviada para "+(first(c.responsavel)||"a manutenção"), true); },
-  recLivre(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); c.suiteLivre={em:nowISO(), por:S.me||"Recepção"}; hist(c,"Recepção liberou a suíte para entrar"); c.atualizadoEm=nowISO(); write("os",c); haptic(); toast("Avisado: suíte liberada", true); },
+  recCobrar(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); c.cobrancas=(c.cobrancas||0)+1; c.ultCobranca=nowISO(); hist(c,"Recepção cobrou ("+c.cobrancas+"x)"); c.atualizadoEm=nowISO(); avisar("cobranca",c,write("os",c)); haptic(); toast("Cobrança enviada para "+(first(c.responsavel)||"a manutenção"), true); },
+  recLivre(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); c.suiteLivre={em:nowISO(), por:S.me||"Recepção"}; hist(c,"Recepção liberou a suíte para entrar"); c.atualizadoEm=nowISO(); avisar("livre",c,write("os",c)); haptic(); toast("Avisado: suíte liberada", true); },
   recConf(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); c.conferido={em:nowISO(), por:S.me||"Recepção"}; hist(c,"Recepção conferiu"); c.atualizadoEm=nowISO(); write("os",c); haptic(); toast("Conferido ✓", true); },
-  tecMais15(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); const ate=new Date(Math.max(Date.now(), c.mais15?new Date(c.mais15.ate).getTime():0)+15*60000).toISOString(); c.mais15={em:nowISO(), ate}; hist(c,"Pediu mais 15 min"); c.atualizadoEm=nowISO(); write("os",c); if(S.form&&S.form.o&&S.form.o.id===c.id){ S.form.o=clone(c); refreshSheet(); } haptic(); toast("A recepção foi avisada: +15 min", true); },
+  tecMais15(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); const ate=new Date(Math.max(Date.now(), c.mais15?new Date(c.mais15.ate).getTime():0)+15*60000).toISOString(); c.mais15={em:nowISO(), ate}; hist(c,"Pediu mais 15 min"); c.atualizadoEm=nowISO(); avisar("mais15",c,write("os",c)); if(S.form&&S.form.o&&S.form.o.id===c.id){ S.form.o=clone(c); refreshSheet(); } haptic(); toast("A recepção foi avisada: +15 min", true); },
   recVi(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=addMsg(o,"tec","Vi, estou indo"); toast("A recepção foi avisada", true); },
   rcfMais(el){ S.rcfMais=S.rcfMais||{}; S.rcfMais[el.dataset.id]=!S.rcfMais[el.dataset.id]; haptic(); render(); },
   tecMsg(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; addMsg(o,"tec",el.dataset.t); toast("Enviado para a recepção", true); },
