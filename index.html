@@ -1256,6 +1256,7 @@ main{padding-top:16px}
 .selo{display:flex;align-items:center;gap:9px;padding:13px 14px;border-radius:14px;background:var(--surface-2);color:var(--ink-2);font-weight:700;font-size:14.5px}
 .selo.ok{background:var(--g-soft);color:var(--g)}.selo small{font-weight:500;opacity:.8;margin-left:auto}
 .selo.sm{padding:9px 12px;font-size:13.5px}
+.pq2{display:flex;flex-wrap:wrap;gap:8px}.pq2 button{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:700 14px var(--font);padding:10px 14px;border-radius:99px;min-height:44px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}.pq2 button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.pq2 button i{font-style:normal;font-size:11px;opacity:.75}
 .v2kpi.tn{margin-top:14px}.v2kpi.tn b{font-size:21px}
 .rcm{display:grid;gap:6px}
 .rcm-b{max-width:85%;padding:8px 11px;border-radius:14px;display:grid;gap:1px;font-size:14px;font-weight:600}
@@ -1525,7 +1526,8 @@ function inUnit(o){ const first=S.cfg.unidades[0]?.id; return (o.unidade||first)
 function isOpen(o){ return o.status!=="concluida"; }
 function names(){ return S.cfg.equipe.map(e=>e.nome); }
 function travado(e,u){ return !!e && (e.pausas||[]).includes(u||curUnit().id); }
-function tecsUnidade(){ const u=(typeof curUnit==="function")?curUnit().id:null; return S.cfg.equipe.filter(e=>e.papel==="tecnico"&&(!u||!(e.unidades||[]).length||e.unidades.includes(u))&&!travado(e,u)); }
+function pessoaReal(e){ return !!(e&&e.nome&&!/^(nova pessoa|sem nome|t[ée]cnico)$/i.test(String(e.nome).trim())&&chaveCpf(e.cpf||"")); }
+function tecsUnidade(){ const u=(typeof curUnit==="function")?curUnit().id:null; return S.cfg.equipe.filter(e=>e.papel==="tecnico"&&pessoaReal(e)&&(!u||!(e.unidades||[]).length||e.unidades.includes(u))&&!travado(e,u)); }
 function personFor(catId){ return tecsUnidade().find(e=>e.cats.includes(catId)); }
 function tecFor(catId){ const t=tecsUnidade(); return t.find(e=>e.cats.includes(catId)) || t[0] || null; }
 function personByName(n){ return S.cfg.equipe.find(e=>e.nome===n); }
@@ -2222,9 +2224,13 @@ function sheetCham(F){
     '<label class="ib2" aria-label="Tirar foto"><input type="file" accept="image/*" capture="environment" data-photo="1" hidden>'+li("cam",18)+'</label>'+
     '<button class="ib2'+(F.rec?" rec":"")+'" data-act="voice" aria-label="Falar">'+li("mic",18)+'</button>'+
     (CFG.IA_WEBHOOK_URL?'<button class="ib2 ia" data-act="ai" aria-label="Organizar com IA"'+(F.aiBusy?" disabled":"")+'>'+(F.aiBusy?'<span class="spin"></span>':'✦ IA')+'</button>':'')+'</div>';
-  const tecs=tecnicosDaUnidade(), pb=PROBS.find(p=>p.k===F.prob), dest=pb?((tecs.find(e=>e.cats.includes(pb.c))||tecs[0]||{}).nome||""):"";
+  { const tq=tecnicosDaUnidade().filter(e=>!travado(e)), sel=(F.para||[]).filter(n=>tq.some(e=>e.nome===n));
+    if(tq.length>1) h+='<div class="lbl2"><span>4 · PARA QUEM?</span><small class="muted" style="font-size:12px">pode marcar mais de um</small></div><div class="pq2"><button class="'+(sel.length?"":"on")+'" data-act="chamPara" data-v="">'+li("spark",15)+'Automático</button>'+tq.map(e=>{ const i=sel.indexOf(e.nome); return '<button class="'+(i>=0?"on":"")+'" data-act="chamPara" data-v="'+esc(e.nome)+'" aria-pressed="'+(i>=0)+'">'+esc(first(e.nome))+(i===0&&sel.length>1?' <i>responsável</i>':'')+'</button>'; }).join("")+'</div>'; }
+  const tecs=tecnicosDaUnidade().filter(e=>!travado(e)), pb=PROBS.find(p=>p.k===F.prob), para=(F.para||[]).filter(n=>tecs.some(e=>e.nome===n));
+  const dest= para.length ? para.map(first).join(" + ") : (pb?first((tecs.find(e=>e.cats.includes(pb.c))||tecs[0]||{}).nome||""):"");
+
   const pronto=F.local&&F.prob&&F.estado&&!(F.up>0);
-  h+='</div><div class="bar2"><button class="b2 go big" data-act="chamSend"'+(pronto?"":" disabled")+'>'+(F.up>0?'<span class="spin"></span> Carregando foto':li("mega",18,"#fff")+(pronto?'Enviar'+(dest?' para '+esc(first(dest)):''):(!F.local?'Escolha onde é':'Escolha o que aconteceu')))+'</button></div>';
+  h+='</div><div class="bar2"><button class="b2 go big" data-act="chamSend"'+(pronto?"":" disabled")+'>'+(F.up>0?'<span class="spin"></span> Carregando foto':li("mega",18,"#fff")+(pronto?'Enviar'+(dest?' para '+esc(dest):''):(!F.local?'Escolha onde é':'Escolha o que aconteceu')))+'</button></div>';
   return h;
 }
 function isCancel(o){ return !!(o && (o.cancelado || o.solucao==="Cancelado pela recepção" || o.solucao==="Não procede")); }
@@ -3822,14 +3828,16 @@ const A = {
   arq(){ openSheet({type:"arq", ym:todayStr().slice(0,7), v:"ok"}); },
   arqV(el){ S.form.v=el.dataset.v; refreshSheet(); },
   arqMes(el){ const F=S.form, [y,m]=(F.ym).split("-").map(Number), d=new Date(y,m-1+(+el.dataset.v),1), ym=d.getFullYear()+"-"+pad(d.getMonth()+1); if(ym>todayStr().slice(0,7)) return; F.ym=ym; refreshSheet(); },
+  chamPara(el){ const F=S.form, v=el.dataset.v; F.para=F.para||[]; if(!v) F.para=[]; else { const i=F.para.indexOf(v); if(i>=0) F.para.splice(i,1); else F.para.push(v); } haptic(); refreshSheet(); },
   chamParada(){ const F=S.form; F.parada=!F.parada; if(F.parada) F.estado="agora"; haptic(); refreshSheet(); },
   chamSet(el){ const F=S.form, f=el.dataset.f; F[f]=el.dataset.v; if(f==="estado") F.estadoMan=true; if(f==="local"&&!F.local.startsWith("S:")) F.parada=false; haptic(); refreshSheet();
     if(f!=="estado"){ const nx=document.querySelector(f==="local"?".pb-grid":".es-list"); if(nx) setTimeout(()=>nx.scrollIntoView({behavior:"smooth",block:"center"}),60); } },
   async chamSend(){ const F=S.form; const pb=PROBS.find(p=>p.k===F.prob), es=ESTADOS.find(e=>e.k===F.estado); if(!F.local||!pb||!es) return;
-    const tecs=tecnicosDaUnidade(), resp=((tecs.find(e=>e.cats.includes(pb.c))||tecs[0])||{}).nome||"";
+    const tecs=tecnicosDaUnidade().filter(e=>!travado(e)).concat(tecnicosDaUnidade().filter(travado)), para=(F.para||[]).filter(n=>tecs.some(e=>e.nome===n));
+    const resp=para.length?para[0]:(((tecs.find(e=>e.cats.includes(pb.c)&&!travado(e))||tecs[0])||{}).nome||""), ajud=para.slice(1);
     const raw=(F.raw||"").trim();
     const parada=!!F.parada&&F.local.startsWith("S:");
-    const o=newOS({status:"aberta", origem:"recepcao", probRec:pb.k, abertoPor:S.me||"Recepção", titulo:(F.aiRes&&F.aiRes.titulo)||pb.tit, descricao:raw, local:F.local, categoria:(F.aiRes&&F.aiRes.cat&&F.aiRes.cat!=="outros")?F.aiRes.cat:pb.c, prioridade:parada?1:es.p, bloqueiaSuite:parada, responsavel:resp, prazo:addDays(todayStr(),es.dias), estadoRec:es.k});
+    const o=newOS({status:"aberta", origem:"recepcao", probRec:pb.k, abertoPor:S.me||"Recepção", titulo:(F.aiRes&&F.aiRes.titulo)||pb.tit, descricao:raw, local:F.local, categoria:(F.aiRes&&F.aiRes.cat&&F.aiRes.cat!=="outros")?F.aiRes.cat:pb.c, prioridade:parada?1:es.p, bloqueiaSuite:parada, responsavel:resp, ajudantes:ajud, prazo:addDays(todayStr(),es.dias), estadoRec:es.k});
     if(F.o && (F.o.checklist||[]).length) o.checklist=F.o.checklist.slice(); if(F.o && F.o.iaSugestao) o.iaSugestao=F.o.iaSugestao; if(F.aiRes && F.aiRes.descricao && !o.descricao) o.descricao=F.aiRes.descricao;
     const btn=document.querySelector('[data-act="chamSend"]'); if(btn){ btn.disabled=true; btn.innerHTML='<span class="spin"></span> ENVIANDO'; }
     try{ for(const p of (F.pend||[])){ const f=await uploadFoto(p.blob); S.urls[f.path]=p.url; o.fotos.push(f); } F.pend=[]; }
@@ -4068,7 +4076,8 @@ document.addEventListener("click", e=>{
   if(e.target.closest("#pickRoot")) return;
   const el=e.target.closest("[data-act]"); if(!el || el.disabled) return;
   const a=el.dataset.act;
-  if(A[a]){ if(a!=="veil" && a!=="ck") e.preventDefault(); A[a](el,e); }
+  if(!S.form && el.closest("#sheet,.sheet") && a!=="close" && a!=="veil") return; // toque em janela que já está fechando
+  if(A[a]){ if(a!=="veil" && a!=="ck") e.preventDefault(); try{ A[a](el,e); }catch(err){ console.error("ação "+a+": "+(err&&err.message)); } }
 });
 document.addEventListener("input", e=>{
   if(e.target && e.target.dataset && e.target.dataset.in==="cmp"){ const c=e.target.closest(".cmp"); if(c) c.style.setProperty("--x", e.target.value+"%"); return; }
