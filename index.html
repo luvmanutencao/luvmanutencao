@@ -1240,6 +1240,23 @@ main{padding-top:16px}
 .rcf-a .go{background:#fff;color:#1D5E3B;flex:1.4}.rcf-a .no{background:rgba(0,0,0,.22);color:#fff}
 .rcf-q{display:flex;flex-wrap:wrap;gap:6px}.rcf-q button{border:0;background:#fff;color:#2A0E1C;font:700 13px var(--font);padding:9px 12px;border-radius:99px;cursor:pointer;min-height:38px}
 .rcf-q.sm button{background:var(--surface-2);color:var(--ink);font-size:12.5px;padding:8px 11px;min-height:36px}
+.sem-st{display:flex;align-items:center;gap:10px;font-size:15px;padding:12px 14px;border-radius:14px;background:var(--surface-2)}
+.sem-st i{width:12px;height:12px;border-radius:50%;flex:none;background:var(--ink-3)}
+.sem-st.c-r{background:var(--r-soft)}.sem-st.c-r i{background:var(--r);box-shadow:0 0 0 4px color-mix(in srgb,var(--r) 25%,transparent);animation:semP 1.4s ease-in-out infinite}
+.sem-st.c-y{background:var(--y-soft)}.sem-st.c-y i{background:var(--y)}
+.sem-st.c-g{background:var(--g-soft)}.sem-st.c-g i{background:var(--g)}
+@keyframes semP{50%{box-shadow:0 0 0 8px transparent}}
+@media (prefers-reduced-motion:reduce){.sem-st.c-r i{animation:none}}
+.sem-tl{font-size:12.5px;color:var(--ink-3);line-height:1.4}
+.sem-a{display:grid;gap:8px}
+.sem-b{all:unset;box-sizing:border-box;cursor:pointer;min-height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;gap:8px;font:800 15px var(--font);text-align:center;padding:0 14px}
+.sem-b.r{background:#C8352A;color:#fff}.sem-b.y{background:#E0175A;color:#fff}.sem-b.g{background:#23774A;color:#fff}
+.sem-b.line{border:1.5px solid var(--line);color:var(--ink)}
+.sem-ok{display:flex;align-items:center;gap:8px;color:var(--g);font-weight:700;font-size:14px;padding:4px 2px}
+.selo{display:flex;align-items:center;gap:9px;padding:13px 14px;border-radius:14px;background:var(--surface-2);color:var(--ink-2);font-weight:700;font-size:14.5px}
+.selo.ok{background:var(--g-soft);color:var(--g)}.selo small{font-weight:500;opacity:.8;margin-left:auto}
+.selo.sm{padding:9px 12px;font-size:13.5px}
+.v2kpi.tn{margin-top:14px}.v2kpi.tn b{font-size:21px}
 .rcm{display:grid;gap:6px}
 .rcm-b{max-width:85%;padding:8px 11px;border-radius:14px;display:grid;gap:1px;font-size:14px;font-weight:600}
 .rcm-b small{font-size:11px;font-weight:500;opacity:.75}
@@ -2116,10 +2133,17 @@ function ding(n){ try{ const C=window.AudioContext||window.webkitAudioContext; i
   try{ navigator.vibrate&&navigator.vibrate([80,60,80]); }catch(e){} }
 function avisoAoVivo(antes, depois, novo){
   if(!depois||depois.status==="triagem") return;
+  try{
+    if(S.role==="tecnico"&&(ehDe(depois,S.me)||!depois.responsavel)){
+      if(antes&&!antes.suiteLivre&&depois.suiteLivre){ toast("🚪 "+localLabel(depois.local)+" liberada: pode entrar"); ding(2); }
+      if(antes&&(depois.cobrancas||0)>(antes.cobrancas||0)){ toast("📞 Recepção cobrando: "+localLabel(depois.local)); ding(3); }
+    }
+    if(S.role==="recepcao"&&depois.origem==="recepcao"&&antes&&depois.mais15&&(!antes.mais15||antes.mais15.em!==depois.mais15.em)){ toast("⏱ "+(first(depois.responsavel)||"Manutenção")+" precisa de +15 min ("+localLabel(depois.local)+")"); ding(1); }
+  }catch(e){}
   try{ const ma=(antes&&antes.msgs||[]).length, md=(depois.msgs||[]), u=md[md.length-1];
     if(u && md.length>ma && u.por!==S.me){
       if(S.role==="recepcao" && depois.origem==="recepcao" && u.de==="tec"){ toast("📞 "+(first(u.por)||"Manutenção")+" ("+localLabel(depois.local)+"): "+u.t); ding(1); }
-      if(S.role==="tecnico" && u.de==="rec" && (ehDe(depois,S.me)||!depois.responsavel)){ toast("📞 Recepção ("+localLabel(depois.local)+"): "+u.t); ding(2); }
+
     }
     if(S.role==="recepcao" && depois.origem==="recepcao" && antes && !antes.visto && depois.visto){ toast("✓✓ "+(first(depois.visto.por)||"Manutenção")+" viu o chamado da "+localLabel(depois.local), true); ding(1); }
   }catch(e){}
@@ -2129,19 +2153,39 @@ function avisoAoVivo(antes, depois, novo){
   }
   if(S.role==="tecnico" && novo && ehDe(depois,S.me) && depois.status==="aberta"){ toast("📣 Novo chamado: "+localLabel(depois.local)); ding(2); }
 }
+function suiteSelo(o){ if(o.origem!=="recepcao"||!isOpen(o)) return ""; return o.suiteLivre?'<div class="selo ok">'+li("check",17,"currentColor",2.6)+'Suíte livre · pode entrar <small>liberada às '+fmtT(o.suiteLivre.em)+'</small></div>':'<div class="selo">'+li("door",17)+'Aguardando a recepção liberar a suíte</div>'; }
+function linhaTempo(o){
+  const ev=[["enviado",o.criadoEm]];
+  if(o.visto) ev.push(["viu",o.visto.em]);
+  if(o.iniciadoEm&&o.status!=="aberta") ev.push(["começou",o.iniciadoEm]);
+  if(o.suiteLivre) ev.push(["suíte liberada",o.suiteLivre.em]);
+  if(o.mais15) ev.push(["+15 min",o.mais15.em]);
+  if(o.concluidoEm&&o.status==="concluida") ev.push(["pronto",o.concluidoEm]);
+  return ev.filter(e=>e[1]).sort((a,b)=>String(a[1]).localeCompare(String(b[1]))).map(e=>fmtT(e[1])+" "+e[0]).join(" · ");
+}
+function tecTel(o){ const e=S.cfg.equipe.find(x=>x.nome===o.responsavel); const d=e&&digits(e.whats||""); return d&&d.length>=10?(d.length<=11?"55"+d:d):""; }
 function track(o){
-  const st=o.status==="concluida"?3:(o.status==="andamento"||o.status==="aguardando")?2:o.visto?1:0, pb=probOf(o), w=ativAt(o.local)[0], cancel=o.solucao==="Cancelado pela recepção";
+  const st=o.status==="concluida"?3:(o.status==="andamento"||o.status==="aguardando")?2:o.visto?1:0, pb=probOf(o), cancel=o.solucao==="Cancelado pela recepção";
+  const quem=first(o.responsavel)||"Manutenção", min=Math.max(0,Math.round((Date.now()-new Date(o.criadoEm).getTime())/60000));
+  const cor= cancel?"":st===3?"g":st===0?"r":"y";
   const linha= cancel ? "Chamado cancelado"
-    : st===3 ? "✅ Pronto às "+fmtT(o.concluidoEm)+" · pode liberar"
-    : st===1 ? "✓✓ "+(first(o.visto.por)||first(o.responsavel)||"Manutenção")+" viu às "+fmtT(o.visto.em)+" · a caminho"
-    : o.status==="aguardando" ? "⏳ "+(first(o.responsavel)||"Manutenção")+" está esperando peça"
-    : st===2 ? "🔧 "+(first(o.responsavel)||"Manutenção")+" está fazendo"+(w?" desde "+fmtT(w.desde):"")
-    : "Enviado · esperando "+(first(o.responsavel)||"a manutenção")+" ver"+(o.responsavel?(online(o.responsavel)?" (online agora)":" (avisado no celular)"):"");
-  const passos=["Enviado","Visto","Fazendo","Pronto"];
-  return '<div class="tk-c'+(st===3?" ok":"")+(o.prioridade===1&&st<3?" hot":"")+'"><div class="tk-top"><span class="tk-i">'+pb.i+'</span><div class="tk-tx"><b>'+esc(o.titulo)+'</b><span>📍 '+esc(localLabel(o.local))+' · '+esc(turnoDe(o.criadoEm))+' às '+fmtT(o.criadoEm)+'</span></div>'+
+    : st===3 ? "Pronto às "+fmtT(o.concluidoEm)
+    : o.status==="aguardando" ? quem+" está esperando peça"
+    : st===2 ? quem+" está fazendo"+(o.mais15?" · pediu +15 min (até "+fmtT(o.mais15.ate)+")":"")
+    : st===1 ? quem+" a caminho · viu às "+fmtT(o.visto.em)
+    : "Enviado há "+(min<1?"menos de 1 min":min+" min")+" · ninguém viu ainda"+((o.cobrancas||0)?" · cobrado "+o.cobrancas+"x":"");
+  let btn="";
+  if(!cancel){
+    if(st===0){ btn='<button class="sem-b r" data-act="recCobrar" data-id="'+o.id+'">'+li("bell",18,"currentColor",2.2)+'Cobrar</button>';
+      const tel=tecTel(o); if((o.cobrancas||0)>=2&&tel) btn+='<a class="sem-b line" href="tel:+'+tel+'">'+li("phone",18,"currentColor",2.2)+'Ligar para '+esc(quem)+'</a>'; }
+    else if(st<3){ btn= o.suiteLivre ? '<div class="sem-ok">'+li("check",16,"currentColor",2.6)+'Suíte liberada às '+fmtT(o.suiteLivre.em)+'</div>' : '<button class="sem-b y" data-act="recLivre" data-id="'+o.id+'">'+li("door",18,"currentColor",2.2)+'Suíte liberada para entrar</button>'; }
+    else if(!o.conferido){ btn='<button class="sem-b g" data-act="recConf" data-id="'+o.id+'">'+li("check",18,"currentColor",2.6)+'Conferido</button>'; }
+  }
+  return '<div class="tk-c sem'+(st===3?" ok":"")+(o.prioridade===1&&st<3?" hot":"")+'"><div class="tk-top"><span class="tk-i">'+pb.i+'</span><div class="tk-tx"><b>'+esc(o.titulo)+'</b><span>📍 '+esc(localLabel(o.local))+' · '+esc(turnoDe(o.criadoEm))+'</span></div>'+
     (o.prioridade===1&&st<3?'<span class="sc-tag late">'+(o.bloqueiaSuite?"PARADA":"URGENTE")+'</span>':'')+'</div>'+
-    (cancel?'':'<div class="tk-steps" style="--n:4">'+passos.map((p,i)=>'<div class="tk-s'+(i<=st?" on":"")+(i===st?" cur":"")+'"><i></i><span>'+p+'</span></div>').join("")+'</div>')+
-    '<div class="tk-l">'+esc(linha)+'</div>'+(cancel||st===3?'':msgsHTML(o,"rec"))+
+    '<div class="sem-st c-'+cor+'"><i></i><b>'+esc(linha)+'</b></div>'+
+    (cancel?'':'<div class="sem-tl">'+esc(linhaTempo(o))+'</div>')+
+    (btn?'<div class="sem-a">'+btn+'</div>':'')+
     (st===0&&!cancel&&o.abertoPor===S.me?'<button class="sd-b" data-act="chamCancel" data-id="'+o.id+'">Cancelar chamado</button>':'')+'</div>';
 }
 function vRecepcao(){
@@ -2295,7 +2339,7 @@ function sheetTec(F){
   if(isV2()) h+=v2Passos(o);
   h+='<div class="kv2">'+[["Onde",localLabel(o.local)],[(o.ajudantes||[]).length?"Equipe":"Pedido por",(o.ajudantes||[]).length?quemTxt(o):quem],["Prazo",o.prazo?(diffDays(o.prazo)===0?"Hoje":fmtD(o.prazo)):"Sem prazo"],["Tempo previsto",o.tempo?fmtMin(o.tempo):"—"]].map(([k,v])=>'<div><span>'+k+'</span><b>'+esc(v)+'</b></div>').join("")+'</div>';
   if(o.descricao && o.descricao!==o.titulo) h+='<div class="tec-d">'+esc(o.descricao)+'</div>';
-  if(o.origem==="recepcao"&&o.status!=="triagem") h+='<div class="lbl2"><span>'+li("phone",13)+' CONVERSA COM A RECEPÇÃO</span></div>'+msgsHTML(o,"tec");
+  if(o.origem==="recepcao"&&o.status!=="triagem"&&isOpen(o)) h+=suiteSelo(o)+(o.status==="andamento"&&S.role==="tecnico"?'<button class="b2 line" data-act="tecMais15" data-id="'+o.id+'">'+li("clock",17)+(o.mais15?'Pedir mais 15 min de novo':'Vou precisar de +15 min')+'</button>':'')+'<div class="sem-tl">'+esc(linhaTempo(o))+'</div>';
   if(o.checklist.length) h+='<div class="lbl2"><span>ETAPAS</span><span>'+o.checklist.filter(c=>c.ok).length+' de '+o.checklist.length+'</span></div><div class="et2">'+o.checklist.map((c,i)=>'<label class="'+(c.ok?"ok":"")+'"><input type="checkbox" data-act="ck" data-i="'+i+'"'+(c.ok?" checked":"")+'><span>'+esc(c.t)+'</span></label>').join("")+'</div>';
   if(isOpen(o)&&o.status!=="triagem"&&!(isV2()&&S.role==="tecnico")) h+=devLink(o);
   if(o.status==="andamento") h+='<div class="field"><label for="fSol">O que você fez? <span class="muted">(se quiser)</span></label><textarea id="fSol" class="inp" data-of="solucao" style="min-height:54px">'+esc(o.solucao)+'</textarea></div>';
@@ -2344,6 +2388,7 @@ function cardPP(it){
     const tg=urgOf(o.prioridade)===1?'<span class="tg tg-rs">URGENTE</span>':sem(o).k==="r"?'<span class="tg tg-r">ATRASADA</span>':'';
     return '<div class="pp t-'+k+'"><div class="pp-h" data-act="open" data-id="'+o.id+'" role="button" tabindex="0"><span class="pp-i">'+catIcon(o.categoria,22)+'</span><span class="pp-t"><b>'+esc(o.titulo)+'</b><span>'+esc(localLabel(o.local))+(o.origem==="recepcao"?" · pedido da recepção":"")+(isV2()&&o.criadoEm?" · incluída em "+fmtD(localDate(o.criadoEm)):"")+((o.ajudantes||[]).length?" · com "+esc([o.responsavel].concat(o.ajudantes).filter(n=>n&&n!==S.me).map(first).join(", ")):"")+'</span></span>'+tg+'</div>'+
       (and?'<button class="pp-l" data-act="tvoltar" data-id="'+o.id+'">↩ Comecei sem querer · voltar para a fazer</button>':'')+
+      (S.role==="tecnico"&&o.origem==="recepcao"&&o.suiteLivre&&isOpen(o)?'<div class="selo ok sm">'+li("check",15,"currentColor",2.6)+'Suíte livre · pode entrar</div>':'')+
       (S.role==="tecnico"&&!agu?devLink(o):'')+
       (agu?B("open",o.id,li("clock",19)+" ESPERANDO PEÇA","n"):and?B("tdone",o.id,li("check",20,"#fff",2.6)+" PRONTO","ok"):B("tstart",o.id,"▶ FAZER","go"))+'</div>'; }
   if(it.k==="rot"){ const r=it.r, ini=r.antesDepois&&r.ini&&r.ini[todayStr()];
@@ -2778,19 +2823,15 @@ const REC_RESP=["Convidado já saiu","Pode entrar na suíte","É urgente!","Obri
 function turnoDe(iso){ const h=(iso?new Date(iso):new Date()).getHours(); return h>=8&&h<20?"turno dia":"turno noite"; }
 function quemRec(o){ return "Recepção · "+turnoDe(o&&o.criadoEm); }
 function ultMsg(o){ const m=o.msgs||[]; return m[m.length-1]||null; }
-function recPrecisa(o){ if(!(o.origem==="recepcao"&&isOpen(o)&&o.status!=="triagem")) return false; if(!o.visto) return o.status==="aberta"; const u=ultMsg(o); return !!(u&&u.de==="rec"); }
+function recPrecisa(o){ return o.origem==="recepcao" && o.status==="aberta" && !o.visto; }
 function recFaixa(){
   if(S.role!=="tecnico") return "";
   const L=S.os.filter(o=>inUnit(o)&&recPrecisa(o)&&(ehDe(o,S.me)||!o.responsavel)).sort((a,b)=>(a.prioridade-b.prioridade)||String(a.criadoEm).localeCompare(String(b.criadoEm)));
   if(!L.length) return "";
   return '<section class="rcf"><div class="rcf-h">'+li("phone",17,"#fff",2.2)+'<b>RECEPÇÃO</b><span>'+(L.length>1?L.length+" chamados":"chamando você")+'</span></div>'+L.map(o=>{
-    const u=ultMsg(o), novoMsg=o.visto&&u&&u.de==="rec", mais=S.rcfMais&&S.rcfMais[o.id];
-    const btns = novoMsg
-      ? '<div class="rcf-q">'+["Ok, entendi","Já estou indo"].concat(TEC_RESP).map(t=>'<button data-act="tecMsg" data-id="'+o.id+'" data-t="'+esc(t)+'">'+esc(t)+'</button>').join("")+'</div>'
-      : '<div class="rcf-a"><button class="go" data-act="recVi" data-id="'+o.id+'">'+li("check",18,"currentColor",2.6)+'Vi, estou indo</button><button class="no" data-act="rcfMais" data-id="'+o.id+'">Agora não dá</button></div>'+
-        (mais?'<div class="rcf-q">'+TEC_RESP.map(t=>'<button data-act="tecMsg" data-id="'+o.id+'" data-t="'+esc(t)+'">'+esc(t)+'</button>').join("")+'</div>':'');
+    const btns='<div class="rcf-a"><button class="go" data-act="recVi" data-id="'+o.id+'">'+li("check",19,"currentColor",2.6)+'Vi, estou indo</button></div>';
     return '<div class="rcf-i'+(urgOf(o.prioridade)===1?" hot":"")+'"><div class="rcf-t" data-act="open" data-id="'+o.id+'" role="button" tabindex="0"><b>'+esc(localLabel(o.local))+' · '+esc(o.titulo)+'</b><small>'+esc(quemRec(o))+' · '+ago(o.criadoEm)+(urgOf(o.prioridade)===1?' · <i>urgente</i>':'')+(o.bloqueiaSuite?' · suíte parada':'')+'</small></div>'+
-      (novoMsg?'<div class="rcf-m">“'+esc(u.t)+'”<small>Recepção · '+fmtT(u.em)+'</small></div>':'')+btns+'</div>'; }).join("")+'</section>';
+      ((o.cobrancas||0)?'<div class="rcf-m">A recepção está cobrando'+(o.cobrancas>1?" ("+o.cobrancas+"x)":"")+'<small>última às '+fmtT(o.ultCobranca||o.criadoEm)+'</small></div>':'')+btns+'</div>'; }).join("")+'</section>';
 }
 function msgsHTML(o, lado){
   const m=(o.msgs||[]).slice(-4);
@@ -2892,7 +2933,8 @@ function vRecepcaoV2(){
   const t=todayStr(), meus=S.os.filter(o=>inUnit(o)&&o.origem==="recepcao");
   const abertos=meus.filter(isOpen).sort((a,b)=>(a.prioridade-b.prioridade)||new Date(b.criadoEm)-new Date(a.criadoEm));
   const hoje=meus.filter(o=>!isOpen(o)&&o.concluidoEm&&localDate(o.concluidoEm)===t).sort((a,b)=>new Date(b.concluidoEm)-new Date(a.concluidoEm));
-  const list=suites(), sts=list.map(n=>localState("S:"+n)), fora=sts.filter(s=>s.k==="bloq").length, work=list.filter(n=>ativAt("S:"+n).length).length;
+  const conferir=meus.filter(o=>o.status==="concluida"&&!isCancel(o)&&!o.conferido&&o.concluidoEm&&(Date.now()-new Date(o.concluidoEm).getTime())<36*3600e3);
+  const list=suites(), sts=list.map(n=>localState("S:"+n));
   const abertoEm=new Set(abertos.map(o=>o.local)), tecs=tecnicosDaUnidade().filter(e=>!travado(e));
   const at=S.ativ.filter(ativOk).find(a=>(a.unidade||S.cfg.unidades[0].id)===curUnit().id&&a.id!==S.cpf);
   const onl=tecs.filter(e=>online(e.nome));
@@ -2902,9 +2944,16 @@ function vRecepcaoV2(){
   h+='<section class="v2cham"><h2>Chamar manutenção</h2><div class="v2cham-l">Toque na suíte com problema</div><div class="v2su">'+
     list.map((n,i)=>{ const k=sts[i].k, ab=abertoEm.has("S:"+n); return '<button data-act="newAt" data-local="S:'+n+'" class="'+(k==="bloq"?"bloq":ab?"ab":"")+'" aria-label="Suíte '+n+(ab?", já tem chamado":"")+'">'+n+'</button>'; }).join("")+
     '</div><div class="v2cham-r"><button data-act="new">'+li("pin",17)+'Área comum ou outro lugar</button></div><div class="v2leg"><span><i class="ab"></i>já tem chamado</span><span><i class="bloq"></i>fora de venda</span></div></section>';
-  h+='<div class="rc-stats"><button data-act="tab" data-tab="suites"><b>'+(list.length-fora)+'</b><span>À venda</span></button><button data-act="tab" data-tab="suites"><b>'+work+'</b><span>Em manutenção</span></button><button data-act="tab" data-tab="suites" class="'+(fora?"bad":"")+'"><b>'+fora+'</b><span>Fora de venda</span></button></div>';
+  { const now=new Date(), ini=new Date(now); if(now.getHours()>=8&&now.getHours()<20) ini.setHours(8,0,0,0); else { if(now.getHours()<8) ini.setDate(ini.getDate()-1); ini.setHours(20,0,0,0); }
+    const doTurno=meus.filter(o=>new Date(o.criadoEm)>=ini&&!isCancel(o)), resolv=doTurno.filter(o=>o.status==="concluida").length;
+    const tv=doTurno.filter(o=>o.visto&&o.visto.em).map(o=>(new Date(o.visto.em)-new Date(o.criadoEm))/60000).filter(x=>x>=0);
+    const med=tv.length?Math.round(tv.reduce((a,b)=>a+b,0)/tv.length):null;
+    h+='<div class="v2kpi tn"><div><b>'+doTurno.length+'</b><span>chamados no turno</span></div><div class="g"><b>'+resolv+'</b><span>resolvidos</span></div><div><b>'+(med==null?"—":med<1?"<1 min":med+" min")+'</b><span>até ser visto</span></div></div>';
+    const paradas=[...new Set(abertos.filter(o=>o.bloqueiaSuite).map(o=>localLabel(o.local)))];
+    if(paradas.length) h+='<div class="alert">'+li("door",16)+' Parada para manutenção: '+paradas.map(esc).join(", ")+'</div>'; }
+  const lista=abertos.concat(conferir);
   h+='<div class="v2lbl"><span>SEUS CHAMADOS</span>'+(abertos.length?'<span class="v2cnt">'+abertos.length+' em aberto</span>':'')+'</div>';
-  h+= abertos.length ? '<div class="sp-list">'+abertos.map(track).join("")+'</div>' : '<div class="v2vazio sm">'+li("check",26,"currentColor",2.4)+'<b>Nenhum chamado aberto</b><p>Quando acontecer algo, toque na suíte acima.</p></div>';
+  h+= lista.length ? '<div class="sp-list">'+lista.map(track).join("")+'</div>' : '<div class="v2vazio sm">'+li("check",26,"currentColor",2.4)+'<b>Nenhum chamado aberto</b><p>Quando acontecer algo, toque na suíte acima.</p></div>';
   h+=arqLinha(hoje.filter(o=>!isCancel(o)).length, hoje.filter(isCancel).length, (hoje.filter(o=>!isCancel(o)).length>1?"resolvidos hoje":"resolvido hoje"));
   return h;
 }
@@ -3714,6 +3763,10 @@ const A = {
   grpSel(el){ S.grpSel=S.grpSel||{}; S.grpSel[el.dataset.k]=el.dataset.id; haptic(); render(); },
   modoEntrar(){ const t=S.cfg.equipe.find(e=>e.papel==="tecnico"&&(!(e.unidades||[]).length||e.unidades.includes(curUnit().id)));
     S.modo={quem:t?t.nome:S.me}; try{ localStorage.setItem("luvman.modo",JSON.stringify(S.modo)); }catch(e){} S.tab="painel"; render(); window.scrollTo({top:0}); },
+  recCobrar(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); c.cobrancas=(c.cobrancas||0)+1; c.ultCobranca=nowISO(); hist(c,"Recepção cobrou ("+c.cobrancas+"x)"); c.atualizadoEm=nowISO(); write("os",c); haptic(); toast("Cobrança enviada para "+(first(c.responsavel)||"a manutenção"), true); },
+  recLivre(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); c.suiteLivre={em:nowISO(), por:S.me||"Recepção"}; hist(c,"Recepção liberou a suíte para entrar"); c.atualizadoEm=nowISO(); write("os",c); haptic(); toast("Avisado: suíte liberada", true); },
+  recConf(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); c.conferido={em:nowISO(), por:S.me||"Recepção"}; hist(c,"Recepção conferiu"); c.atualizadoEm=nowISO(); write("os",c); haptic(); toast("Conferido ✓", true); },
+  tecMais15(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); const ate=new Date(Math.max(Date.now(), c.mais15?new Date(c.mais15.ate).getTime():0)+15*60000).toISOString(); c.mais15={em:nowISO(), ate}; hist(c,"Pediu mais 15 min"); c.atualizadoEm=nowISO(); write("os",c); if(S.form&&S.form.o&&S.form.o.id===c.id){ S.form.o=clone(c); refreshSheet(); } haptic(); toast("A recepção foi avisada: +15 min", true); },
   recVi(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=addMsg(o,"tec","Vi, estou indo"); toast("A recepção foi avisada", true); },
   rcfMais(el){ S.rcfMais=S.rcfMais||{}; S.rcfMais[el.dataset.id]=!S.rcfMais[el.dataset.id]; haptic(); render(); },
   tecMsg(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; addMsg(o,"tec",el.dataset.t); toast("Enviado para a recepção", true); },
