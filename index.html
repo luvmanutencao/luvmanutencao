@@ -1373,7 +1373,7 @@ body.v2 .relbtn{margin-top:16px}
 </defs></svg>
 <div class="splash" id="splash" aria-hidden="true"><div class="sp-bar"><i></i></div><div class="lock"><svg class="luv" viewBox="5.0 7.6 353.5 168.8" role="img" aria-label="LUV"><use href="#luvL"/></svg><div class="lock-l"><svg aria-hidden="true"><use href="#wrench"/></svg>Manutenção</div></div></div>
 <div class="login" id="login" hidden><div class="login-in"><div class="lock"><svg class="luv" viewBox="5.0 7.6 353.5 168.8" role="img" aria-label="LUV"><use href="#luvL"/></svg><div class="lock-l"><svg aria-hidden="true"><use href="#wrench"/></svg>Manutenção</div></div>
-<div class="login-f" id="loginF"><div id="lgQuick" hidden></div><div class="field" id="lgUserF"><label for="lgEmail">CPF ou usuário</label><input id="lgEmail" class="inp" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Seu CPF ou “recepcao”" maxlength="40" data-mask="login"></div>
+<div class="login-f" id="loginF"><div id="lgQuick" hidden></div><div class="field" id="lgUserF"><label for="lgEmail">CPF</label><input id="lgEmail" class="inp" type="text" inputmode="numeric" autocomplete="username" placeholder="000.000.000-00" maxlength="14" data-mask="cpf"></div>
 <div class="field rec-only"><label for="lgUnit">Unidade <span style="font-weight:500;opacity:.7">(ex.: joinville, blumenau)</span></label><input id="lgUnit" class="inp" type="text" autocomplete="off" autocapitalize="none" placeholder="joinville"></div>
 <div class="field"><label for="lgPass">Senha</label><input id="lgPass" class="inp" type="password" autocomplete="current-password" data-in="lgpass"></div>
 <p id="loginMsg" class="login-msg" hidden></p><button id="lgBtn" class="btn brass big" data-act="login">Entrar</button><button class="linkbtn rec-only-hide" data-act="showSignup">Primeiro acesso? <b>Criar minha conta</b></button><p class="login-hint">Esqueceu a senha? Fale com a supervisão.<br><a href="privacidade.html" style="color:inherit;opacity:.7;font-size:12px">Política de privacidade</a></p></div>
@@ -1791,10 +1791,10 @@ async function loadAll2(){
 }
 function lastAcc(){ try{ return JSON.parse(localStorage.getItem("luvman.ult")||"null"); }catch(e){ return null; } }
 function lgQuickPaint(){ const q=document.getElementById("lgQuick"), uf=document.getElementById("lgUserF"); if(!q||!uf) return; const a=lastAcc();
-  if(!a||!a.k||S.lgOutra){ q.hidden=true; uf.hidden=false; return; }
+  if(!a||!a.k||S.lgOutra||isRec(a.k)){ q.hidden=true; uf.hidden=false; return; }
   const ini=String(a.nome||"?").split(" ").filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase();
   q.innerHTML='<div class="lgq"><span class="lgq-av">'+esc(ini)+'</span><span class="lgq-t"><small>Entrar como</small><b>'+esc(a.nome||"Recepção")+'</b>'+(a.papel?'<small>'+esc(PAPEL[a.papel]||a.papel)+'</small>':'')+'</span><button type="button" class="linkbtn" data-act="lgOutra">Trocar</button></div>';
-  q.hidden=false; uf.hidden=true; document.getElementById("lgEmail").value=isRec(a.k)?a.k:maskCpf(a.k); }
+  q.hidden=false; uf.hidden=true; document.getElementById("lgEmail").value=maskCpf(a.k); }
 function showLogin(msg){ ready(); S.lgOutra=false; try{ lgQuickPaint(); }catch(e){}
   const el=document.getElementById("login"); el.hidden=false;
   const m=document.getElementById("loginMsg"); m.textContent=msg||""; m.hidden=!msg;
@@ -1836,13 +1836,11 @@ async function initRuntime(){
   start();
 }
 async function doLogin(){
-  const raw=String(document.getElementById("lgEmail").value||"").trim(), recMode=/[a-zà-ú]/i.test(raw);
-  let cpf=digits(raw);
-  if(recMode){ const k=norm(raw).replace(/\s+/g,"").replace(/[^a-z0-9.]/g,""); cpf=k.startsWith(REC_KEY)?k:""; }
+  const raw=String(document.getElementById("lgEmail").value||"").trim(), recMode=false;
+  const cpf=digits(raw);
   const senha=document.getElementById("lgPass").value;
   const btn=document.getElementById("lgBtn"), m=document.getElementById("loginMsg"); m.className="login-msg";
-  if(recMode && !cpf){ m.textContent="Usuário não encontrado. Entre com o seu CPF ou com o usuário da recepção."; m.hidden=false; return; }
-  if(!recMode && cpf.length!==11){ m.textContent=raw?"Digite o CPF completo, com 11 números.":"Digite o seu CPF ou o usuário da recepção."; m.hidden=false; return; }
+  if(cpf.length!==11){ m.textContent=raw?"Digite o CPF completo, com 11 números.":"Digite o seu CPF."; m.hidden=false; return; }
   if(!senha){ m.textContent="Digite a sua senha."; m.hidden=false; return; }
   if(!sb){ m.textContent="O app ainda não está configurado."; m.hidden=false; return; }
   btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
@@ -2184,7 +2182,7 @@ function track(o){
     else if(st<3){ btn= o.suiteLivre ? '<div class="sem-ok">'+li("check",16,"currentColor",2.6)+'Suíte liberada às '+fmtT(o.suiteLivre.em)+'</div>' : '<button class="sem-b y" data-act="recLivre" data-id="'+o.id+'">'+li("door",18,"currentColor",2.2)+'Suíte liberada para entrar</button>'; }
     else if(!o.conferido){ btn='<button class="sem-b g" data-act="recConf" data-id="'+o.id+'">'+li("check",18,"currentColor",2.6)+'Conferido</button>'; }
   }
-  return '<div class="tk-c sem'+(st===3?" ok":"")+(o.prioridade===1&&st<3?" hot":"")+'"><div class="tk-top"><span class="tk-i">'+pb.i+'</span><div class="tk-tx"><b>'+esc(o.titulo)+'</b><span>📍 '+esc(localLabel(o.local))+' · '+esc(turnoDe(o.criadoEm))+'</span></div>'+
+  return '<div class="tk-c sem'+(st===3?" ok":"")+(o.prioridade===1&&st<3?" hot":"")+'"><div class="tk-top"><span class="tk-i">'+pb.i+'</span><div class="tk-tx"><b>'+esc(o.titulo)+'</b><span>📍 '+esc(localLabel(o.local))+' · '+esc(o.abertoPor&&o.abertoPor!=="Recepção"?first(o.abertoPor)+" · "+fmtT(o.criadoEm):turnoDe(o.criadoEm))+'</span></div>'+
     (o.prioridade===1&&st<3?'<span class="sc-tag late">'+(o.bloqueiaSuite?"PARADA":"URGENTE")+'</span>':'')+'</div>'+
     '<div class="sem-st c-'+cor+'"><i></i><b>'+esc(linha)+'</b></div>'+
     (cancel?'':'<div class="sem-tl">'+esc(linhaTempo(o))+'</div>')+
@@ -2824,7 +2822,7 @@ function msg7(p){
 const TEC_RESP=["Em 10 min","Estou em outra urgência","Preciso de peça","Preciso de mais 15 min"];
 const REC_RESP=["Convidado já saiu","Pode entrar na suíte","É urgente!","Obrigada!"];
 function turnoDe(iso){ const h=(iso?new Date(iso):new Date()).getHours(); return h>=8&&h<20?"turno dia":"turno noite"; }
-function quemRec(o){ return "Recepção · "+turnoDe(o&&o.criadoEm); }
+function quemRec(o){ const n=o&&o.abertoPor&&!isRec(chaveCpf((S.cfg.equipe.find(e=>e.nome===o.abertoPor)||{}).cpf||""))?first(o.abertoPor):""; return n&&n!=="Recepção"?n+" · recepção":"Recepção · "+turnoDe(o&&o.criadoEm); }
 function ultMsg(o){ const m=o.msgs||[]; return m[m.length-1]||null; }
 function recPrecisa(o){ return o.origem==="recepcao" && o.status==="aberta" && !o.visto; }
 function recFaixa(){
@@ -2834,7 +2832,7 @@ function recFaixa(){
   return '<section class="rcf"><div class="rcf-h">'+li("phone",17,"#fff",2.2)+'<b>RECEPÇÃO</b><span>'+(L.length>1?L.length+" chamados":"chamando você")+'</span></div>'+L.map(o=>{
     const btns='<div class="rcf-a"><button class="go" data-act="recVi" data-id="'+o.id+'">'+li("check",19,"currentColor",2.6)+'Vi, estou indo</button></div>';
     return '<div class="rcf-i'+(urgOf(o.prioridade)===1?" hot":"")+'"><div class="rcf-t" data-act="open" data-id="'+o.id+'" role="button" tabindex="0"><b>'+esc(localLabel(o.local))+' · '+esc(o.titulo)+'</b><small>'+esc(quemRec(o))+' · '+ago(o.criadoEm)+(urgOf(o.prioridade)===1?' · <i>urgente</i>':'')+(o.bloqueiaSuite?' · suíte parada':'')+'</small></div>'+
-      ((o.cobrancas||0)?'<div class="rcf-m">A recepção está cobrando'+(o.cobrancas>1?" ("+o.cobrancas+"x)":"")+'<small>última às '+fmtT(o.ultCobranca||o.criadoEm)+'</small></div>':'')+btns+'</div>'; }).join("")+'</section>';
+      ((o.cobrancas||0)?'<div class="rcf-m">'+esc(o.abertoPor&&o.abertoPor!=="Recepção"?first(o.abertoPor)+" (recepção) está cobrando":"A recepção está cobrando")+(o.cobrancas>1?" ("+o.cobrancas+"x)":"")+'<small>última às '+fmtT(o.ultCobranca||o.criadoEm)+'</small></div>':'')+btns+'</div>'; }).join("")+'</section>';
 }
 function msgsHTML(o, lado){
   const m=(o.msgs||[]).slice(-4);
@@ -2943,7 +2941,7 @@ function vRecepcaoV2(){
   const onl=tecs.filter(e=>online(e.nome));
   const pill = at ? first(at.nome)+" na "+localLabel(at.local) : onl.length ? onl.slice(0,2).map(e=>first(e.nome)).join(", ")+" online agora" : tecs.length ? tecs.slice(0,2).map(e=>first(e.nome)).join(", ")+" · avisado no celular" : "";
   const tn=turnoDe(), hh=new Date().getHours();
-  let h='<div class="v2top"><div><small>'+esc(curUnit().nome)+' · '+(tn==="turno dia"?"turno dia · 08h às 20h":"turno noite · 20h às 08h")+'</small><h1>'+(hh<12?"Bom dia":hh<18?"Boa tarde":"Boa noite")+', recepção</h1></div>'+(pill?'<span class="v2pill'+(at||onl.length?"":" off")+'"><i></i>'+esc(pill)+'</span>':'')+'</div>'+installBanner()+pushCard();
+  let h='<div class="v2top"><div><small>'+esc(curUnit().nome)+' · '+(tn==="turno dia"?"turno dia · 08h às 20h":"turno noite · 20h às 08h")+'</small><h1>'+(hh<12?"Bom dia":hh<18?"Boa tarde":"Boa noite")+', '+esc(first(S.me)&&first(S.me)!=="Recepção"?first(S.me):"recepção")+'</h1></div>'+(pill?'<span class="v2pill'+(at||onl.length?"":" off")+'"><i></i>'+esc(pill)+'</span>':'')+'</div>'+installBanner()+pushCard();
   h+='<section class="v2cham"><h2>Chamar manutenção</h2><div class="v2cham-l">Toque na suíte com problema</div><div class="v2su">'+
     list.map((n,i)=>{ const k=sts[i].k, ab=abertoEm.has("S:"+n); return '<button data-act="newAt" data-local="S:'+n+'" class="'+(k==="bloq"?"bloq":ab?"ab":"")+'" aria-label="Suíte '+n+(ab?", já tem chamado":"")+'">'+n+'</button>'; }).join("")+
     '</div><div class="v2cham-r"><button data-act="new">'+li("pin",17)+'Área comum ou outro lugar</button></div><div class="v2leg"><span><i class="ab"></i>já tem chamado</span><span><i class="bloq"></i>fora de venda</span></div></section>';
