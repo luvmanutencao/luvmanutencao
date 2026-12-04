@@ -1278,6 +1278,8 @@ body.v2{--brass:#E0175A;--brass-ink:#B0104A;--brass-soft:#FDE6EE}
 .v2lbl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:20px 2px 10px;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--ink-3)}
 .v2lk{border:0;background:none;color:var(--brass);font:700 13px var(--font);padding:8px 2px;cursor:pointer;min-height:36px}
 .v2cnt{letter-spacing:0;font-weight:700;color:var(--ink-2)}
+@keyframes nowP{0%{transform:scale(.97);box-shadow:0 0 0 0 rgba(224,23,90,.45)}60%{transform:scale(1);box-shadow:0 0 0 12px rgba(224,23,90,0)}100%{box-shadow:none}}
+.v2now.pulse .pp{animation:nowP 1.2s ease}
 .v2now .pp{border:1px solid var(--line);border-left-width:1px;border-radius:22px;padding:18px;gap:14px;box-shadow:0 10px 30px -14px rgba(42,14,28,.28);position:relative;overflow:hidden}
 .v2now .pp::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--tc)}
 .v2now .pp-t b{font-size:19px;font-weight:800}
@@ -2849,6 +2851,8 @@ function msgsHTML(o, lado){
 }
 function addMsg(o, de, t){ const c=clone(o); c.msgs=(c.msgs||[]).concat([{id:uid("m"), de, t, por:S.me||(de==="rec"?"Recepção":""), em:nowISO()}]);
   if(de==="tec"&&!c.visto) c.visto={por:S.me, em:nowISO()};
+  if(de==="tec"&&S.me&&!c.responsavel) c.responsavel=S.me;
+  if(de==="tec"&&S.me&&c.responsavel!==S.me&&!(c.ajudantes||[]).includes(S.me)) c.ajudantes=(c.ajudantes||[]).concat([S.me]);
   hist(c,(de==="rec"?"Recepção":"Manutenção")+": "+t); c.atualizadoEm=nowISO(); const pw=write("os",c); if(de==="tec"&&t==="Vi, estou indo"&&c.origem==="recepcao") avisar("visto",c,pw); haptic();
   if(S.form&&S.form.o&&S.form.o.id===c.id){ S.form.o=clone(c); refreshSheet(); } return c; }
 function presInit(){
@@ -2870,13 +2874,13 @@ function v2Itens(){
   const tasks=d.tarefas.filter(o=>!isPvOS(o));
   const {grupos, solo}=agrupar(tasks);
   const out=[]; const incl=iso=>iso?"incluída em "+fmtD(localDate(iso)):"";
-  const qOS=o=>{ if(o.status==="aguardando") return "dep"; if(o.status==="andamento") return "hoje"; const dd=diffDays(o.prazo); return dd===null||dd>0?"dep":dd<0?"atr":"hoje"; };
+  const qOS=o=>{ if(o.status==="aguardando") return "dep"; if(o.status==="andamento") return "hoje"; if(o.origem==="recepcao"&&o.visto) return "hoje"; const dd=diffDays(o.prazo); return dd===null||dd>0?"dep":dd<0?"atr":"hoje"; };
   grupos.forEach(G=>{ const c=["r","y","g"][Math.min(...G.itens.map(o=>ord[cor(o)]))]||"y", and=G.itens.some(o=>o.status==="andamento");
     const qs=G.itens.map(qOS), q=qs.includes("atr")?"atr":qs.includes("hoje")?"hoje":"dep";
     const ini0=G.itens.map(o=>o.criadoEm).filter(Boolean).sort()[0];
     out.push({key:"g:"+G.key, kind:"dem", q, c, and, ic:catIcon(G.itens[0].categoria,19), tg:tag2(G.itens.find(o=>o.status==="andamento")||G.itens[0]), inc:incl(ini0), sc:and?-1:(G.itens.some(o=>urgOf(o.prioridade)===1)?-0.5:ord[c]), tit:semSuite(G.itens[0].titulo)||G.itens[0].titulo, sub:"Demanda · "+G.itens.length+" suítes", h:cardGrupo(G)}); });
   solo.forEach(o=>{ const agu=o.status==="aguardando", and=o.status==="andamento", c=agu?"g":cor(o), tg=tagOf(o), q=qOS(o);
-    out.push({key:"o:"+o.id, kind:"dem", q, c, and, agu, ic:catIcon(o.categoria,19), tg:tag2(o), inc:incl(o.criadoEm), sc:and?-1:agu?9:(urgOf(o.prioridade)===1?-0.5:ord[c]+(q==="dep"?3:0)), tit:o.titulo||"Sem título", sub:"Demanda · "+localLabel(o.local)+(o.responsavel&&o.responsavel!==S.me?" · "+first(o.responsavel):""), h:cardPP({k:"os",o})}); });
+    out.push({key:"o:"+o.id, kind:"dem", q, c, and, agu, ic:catIcon(o.categoria,19), tg:tag2(o), inc:incl(o.criadoEm), sc:and?-1:agu?9:(o.origem==="recepcao"&&o.visto?-0.8:urgOf(o.prioridade)===1?-0.5:ord[c]+(q==="dep"?3:0)), tit:o.titulo||"Sem título", sub:"Demanda · "+localLabel(o.local)+(o.responsavel&&o.responsavel!==S.me?" · "+first(o.responsavel):""), h:cardPP({k:"os",o})}); });
   d.rotPend.forEach(r=>{ const k=rotState(r,t).k, c=k==="r"?"r":k==="y"?"y":"g", tarde=r.hora&&r.hora>hh, ini=r.antesDepois&&r.ini&&r.ini[t];
     out.push({key:"r:"+r.id, kind:"rot", q:k==="r"?"atr":"hoje", c, ic:li("list",19), tg:'<span class="tg '+(k==="r"?"tg-r":"tg-p")+'">'+(k==="r"?"ATRASADA":r.hora?esc(r.hora):"HOJE")+'</span>', and:!!ini, sc:ini?-1:(tarde?8:ord[c]+0.3), tit:r.titulo, sub:"Rotina"+(r.hora?" · "+(tarde?"às ":"até ")+r.hora:" · hoje")+(r.local?" · "+localLabel(r.local):""), h:cardPP({k:"rot",r})}); });
   preventivas().filter(p=>{ if(prevMulti(p)){ const pr=prevProg(p); return pr.n<pr.t && (pr.n>0||prevDue(p)<=t); } return prevDue(p)<=t; }).forEach(p=>{
@@ -3774,7 +3778,10 @@ const A = {
   recLivre(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); c.suiteLivre={em:nowISO(), por:S.me||"Recepção"}; hist(c,"Recepção liberou a suíte para entrar"); c.atualizadoEm=nowISO(); avisar("livre",c,write("os",c)); haptic(); toast("Avisado: suíte liberada", true); },
   recConf(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); c.conferido={em:nowISO(), por:S.me||"Recepção"}; hist(c,"Recepção conferiu"); c.atualizadoEm=nowISO(); write("os",c); haptic(); toast("Conferido ✓", true); },
   tecMais15(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); const ate=new Date(Math.max(Date.now(), c.mais15?new Date(c.mais15.ate).getTime():0)+15*60000).toISOString(); c.mais15={em:nowISO(), ate}; hist(c,"Pediu mais 15 min"); c.atualizadoEm=nowISO(); avisar("mais15",c,write("os",c)); if(S.form&&S.form.o&&S.form.o.id===c.id){ S.form.o=clone(c); refreshSheet(); } haptic(); toast("A recepção foi avisada: +15 min", true); },
-  recVi(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=addMsg(o,"tec","Vi, estou indo"); toast("A recepção foi avisada", true); },
+  recVi(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=addMsg(o,"tec","Vi, estou indo");
+    S.v2pick="o:"+c.id; render(); window.scrollTo({top:0,behavior:"smooth"});
+    setTimeout(()=>{ const n=document.querySelector(".v2now"); if(n){ n.classList.add("pulse"); setTimeout(()=>n.classList.remove("pulse"),1600); } },120);
+    toast("A recepção foi avisada · o chamado está no AGORA", true); },
   rcfMais(el){ S.rcfMais=S.rcfMais||{}; S.rcfMais[el.dataset.id]=!S.rcfMais[el.dataset.id]; haptic(); render(); },
   tecMsg(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; addMsg(o,"tec",el.dataset.t); toast("Enviado para a recepção", true); },
   recMsg(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; addMsg(o,"rec",el.dataset.t); toast("Enviado para a manutenção", true); },
