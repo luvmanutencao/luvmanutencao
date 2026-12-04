@@ -1257,6 +1257,7 @@ main{padding-top:16px}
 .selo.ok{background:var(--g-soft);color:var(--g)}.selo small{font-weight:500;opacity:.8;margin-left:auto}
 .selo.sm{padding:9px 12px;font-size:13.5px}
 .pq2{display:flex;flex-wrap:wrap;gap:8px}.pq2 button{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:700 14px var(--font);padding:10px 14px;border-radius:99px;min-height:44px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}.pq2 button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.pq2 button i{font-style:normal;font-size:11px;opacity:.75}
+.tna{margin-top:14px;background:var(--y-soft);border-radius:18px;padding:14px;display:grid;gap:12px}.tna-t{display:grid;gap:2px;font-size:15px;color:var(--ink)}.tna-t b{font-weight:800}.tna-a{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .v2kpi.tn{margin-top:14px}.v2kpi.tn b{font-size:21px}
 .rcm{display:grid;gap:6px}
 .rcm-b{max-width:85%;padding:8px 11px;border-radius:14px;display:grid;gap:1px;font-size:14px;font-weight:600}
@@ -1852,6 +1853,7 @@ async function doLogin(){
   btn.disabled=false; btn.textContent="Entrar";
   if(error){ m.textContent = /invalid/i.test(error.message) ? (recMode?"Usuário ou senha incorretos.":"CPF ou senha incorretos.") : "Não foi possível entrar. Verifique a internet."; m.hidden=false; return; }
   S.session=data.session; document.getElementById("lgPass").value=""; haptic();
+  try{ localStorage.setItem("luvman.turnoOk",cpf+"|"+turnoKey()); }catch(e){}
   start();
 }
 
@@ -2199,6 +2201,7 @@ function vRecepcao(){
   const hoje=meus.filter(o=>!isOpen(o)&&o.concluidoEm&&localDate(o.concluidoEm)===t).sort((a,b)=>new Date(b.concluidoEm)-new Date(a.concluidoEm));
   const list=suites(), sts=list.map(n=>localState("S:"+n)), fora=sts.filter(s=>s.k==="bloq").length, work=list.filter(n=>ativAt("S:"+n).length).length;
   let h='<div class="sp-h"><h1>Olá, '+esc(first(S.me)||"Recepção")+'!</h1><p class="sp-c">Recepção · '+esc(curUnit().nome)+'</p></div>'+installBanner()+pushCard();
+  h+=turnoAviso();
   h+='<button class="cta" data-act="new"><span class="cta-i">📣</span><span class="cta-t"><b>Chamar a manutenção</b><small>Algo errado numa suíte? Avise em 3 toques.</small></span><span class="cta-a">›</span></button>';
   h+='<div class="rc-stats"><button data-act="tab" data-tab="suites"><b>'+(list.length-fora)+'</b><span>✅ À venda</span></button><button data-act="tab" data-tab="suites"><b>'+work+'</b><span>🔧 Em manutenção</span></button><button data-act="tab" data-tab="suites" class="'+(fora?"bad":"")+'"><b>'+fora+'</b><span>🚫 Fora de venda</span></button></div>';
   h+='<div class="tt-sub">Chamados em aberto</div>';
@@ -2217,7 +2220,7 @@ function sheetCham(F){
   h+=campoLugar(F,"lqPick");
   h+='<div class="lbl2"><span>2 · O QUE ACONTECEU?</span></div><div class="pg2">'+PROBS.map(p=>'<button class="'+(F.prob===p.k?"on":"")+'" data-act="chamSet" data-f="prob" data-v="'+p.k+'">'+li(PICO[p.k]||"wrench",20)+'<span>'+esc(CUR[p.k]||p.t)+'</span></button>').join("")+'</div>';
   h+='<div class="lbl2"><span>3 · QUAL A PRESSA?</span></div><div class="pr2">'+ESTADOS.map(e=>'<button class="'+e.k+(F.estado===e.k?" on":"")+'" data-act="chamSet" data-f="estado" data-v="'+e.k+'"><i></i>'+esc(e.k==="hoje"?"Hoje":e.t)+'</button>').join("")+'</div>';
-  if(isS) h+='<label class="pd2"><input type="checkbox" data-act="chamParada"'+(F.parada?" checked":"")+'>Tirar a suíte de venda até resolver</label>';
+  if(isS) h+='<label class="pd2"><input type="checkbox" data-act="chamVazia"'+(F.vazia?" checked":"")+'>A suíte está vazia: o técnico já pode entrar</label><label class="pd2"><input type="checkbox" data-act="chamParada"'+(F.parada?" checked":"")+'>Tirar a suíte de venda até resolver</label>';
   const fotos=F.pend||[];
   if(fotos.length||F.up>0) h+='<div class="ch-extra">'+fotos.map((p,i)=>'<div class="ft"><img src="'+esc(p.url)+'" alt=""><button class="ft-x" data-act="unpend" data-i="'+i+'" aria-label="Tirar foto">×</button></div>').join("")+Array.from({length:F.up||0}).map(()=>'<div class="ft"><span class="ft-l"></span></div>').join("")+'</div>';
   if(F.aiBusy) h+='<div class="iar busy" style="margin-top:12px"><div class="iar-h">'+li("spark",16)+'<b>A IA está analisando a foto…</b></div><div class="sk" style="height:14px;width:70%"></div></div>';
@@ -2829,6 +2832,10 @@ function msg7(p){
 /* ===================== LINHA DIRETA RECEPÇÃO ↔ MANUTENÇÃO ===================== */
 const TEC_RESP=["Em 10 min","Estou em outra urgência","Preciso de peça","Preciso de mais 15 min"];
 const REC_RESP=["Convidado já saiu","Pode entrar na suíte","É urgente!","Obrigada!"];
+function turnoKey(){ const d=new Date(), h=d.getHours(); if(h<8) d.setDate(d.getDate()-1); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()+(h>=8&&h<20?"d":"n"); }
+function turnoOk(){ try{ localStorage.setItem("luvman.turnoOk",(S.cpf||"")+"|"+turnoKey()); }catch(e){} }
+function turnoAviso(){ if(S.role!=="recepcao"||!S.me) return ""; let v=""; try{ v=localStorage.getItem("luvman.turnoOk")||""; }catch(e){} if(v===(S.cpf||"")+"|"+turnoKey()) return "";
+  return '<div class="tna"><div class="tna-t"><b>Troca de turno</b><span>Quem está usando agora é a <b>'+esc(first(S.me))+'</b>?</span></div><div class="tna-a"><button class="sem-b g" data-act="turnoSou">Sou eu</button><button class="sem-b line" data-act="logout">Trocar de conta</button></div></div>'; }
 function turnoDe(iso){ const h=(iso?new Date(iso):new Date()).getHours(); return h>=8&&h<20?"turno dia":"turno noite"; }
 function quemRec(o){ const n=o&&o.abertoPor&&!isRec(chaveCpf((S.cfg.equipe.find(e=>e.nome===o.abertoPor)||{}).cpf||""))?first(o.abertoPor):""; return n&&n!=="Recepção"?n+" · recepção":"Recepção · "+turnoDe(o&&o.criadoEm); }
 function ultMsg(o){ const m=o.msgs||[]; return m[m.length-1]||null; }
@@ -2952,6 +2959,7 @@ function vRecepcaoV2(){
   const pill = at ? first(at.nome)+" na "+localLabel(at.local) : onl.length ? onl.slice(0,2).map(e=>first(e.nome)).join(", ")+" online agora" : tecs.length ? tecs.slice(0,2).map(e=>first(e.nome)).join(", ")+" · avisado no celular" : "";
   const tn=turnoDe(), hh=new Date().getHours();
   let h='<div class="v2top"><div><small>'+esc(curUnit().nome)+' · '+(tn==="turno dia"?"turno dia · 08h às 20h":"turno noite · 20h às 08h")+'</small><h1>'+(hh<12?"Bom dia":hh<18?"Boa tarde":"Boa noite")+', '+esc(first(S.me)&&first(S.me)!=="Recepção"?first(S.me):"recepção")+'</h1></div>'+(pill?'<span class="v2pill'+(at||onl.length?"":" off")+'"><i></i>'+esc(pill)+'</span>':'')+'</div>'+installBanner()+pushCard();
+  h+=turnoAviso();
   h+='<section class="v2cham"><h2>Chamar manutenção</h2><div class="v2cham-l">Toque na suíte com problema</div><div class="v2su">'+
     list.map((n,i)=>{ const k=sts[i].k, ab=abertoEm.has("S:"+n); return '<button data-act="newAt" data-local="S:'+n+'" class="'+(k==="bloq"?"bloq":ab?"ab":"")+'" aria-label="Suíte '+n+(ab?", já tem chamado":"")+'">'+n+'</button>'; }).join("")+
     '</div><div class="v2cham-r"><button data-act="new">'+li("pin",17)+'Área comum ou outro lugar</button></div><div class="v2leg"><span><i class="ab"></i>já tem chamado</span><span><i class="bloq"></i>fora de venda</span></div></section>';
@@ -3774,6 +3782,8 @@ const A = {
   grpSel(el){ S.grpSel=S.grpSel||{}; S.grpSel[el.dataset.k]=el.dataset.id; haptic(); render(); },
   modoEntrar(){ const t=S.cfg.equipe.find(e=>e.papel==="tecnico"&&(!(e.unidades||[]).length||e.unidades.includes(curUnit().id)));
     S.modo={quem:t?t.nome:S.me}; try{ localStorage.setItem("luvman.modo",JSON.stringify(S.modo)); }catch(e){} S.tab="painel"; render(); window.scrollTo({top:0}); },
+  turnoSou(){ turnoOk(); haptic(); render(); },
+  chamVazia(){ const F=S.form; F.vazia=!F.vazia; haptic(); refreshSheet(); },
   recCobrar(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); c.cobrancas=(c.cobrancas||0)+1; c.ultCobranca=nowISO(); hist(c,"Recepção cobrou ("+c.cobrancas+"x)"); c.atualizadoEm=nowISO(); avisar("cobranca",c,write("os",c)); haptic(); toast("Cobrança enviada para "+(first(c.responsavel)||"a manutenção"), true); },
   recLivre(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); c.suiteLivre={em:nowISO(), por:S.me||"Recepção"}; hist(c,"Recepção liberou a suíte para entrar"); c.atualizadoEm=nowISO(); avisar("livre",c,write("os",c)); haptic(); toast("Avisado: suíte liberada", true); },
   recConf(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); c.conferido={em:nowISO(), por:S.me||"Recepção"}; hist(c,"Recepção conferiu"); c.atualizadoEm=nowISO(); write("os",c); haptic(); toast("Conferido ✓", true); },
@@ -3845,6 +3855,7 @@ const A = {
     const raw=(F.raw||"").trim();
     const parada=!!F.parada&&F.local.startsWith("S:");
     const o=newOS({status:"aberta", origem:"recepcao", probRec:pb.k, abertoPor:S.me||"Recepção", titulo:(F.aiRes&&F.aiRes.titulo)||pb.tit, descricao:raw, local:F.local, categoria:(F.aiRes&&F.aiRes.cat&&F.aiRes.cat!=="outros")?F.aiRes.cat:pb.c, prioridade:parada?1:es.p, bloqueiaSuite:parada, responsavel:resp, ajudantes:ajud, prazo:addDays(todayStr(),es.dias), estadoRec:es.k});
+    if(F.vazia && F.local.startsWith("S:")) o.suiteLivre={em:nowISO(), por:S.me||"Recepção", naAbertura:true};
     if(F.o && (F.o.checklist||[]).length) o.checklist=F.o.checklist.slice(); if(F.o && F.o.iaSugestao) o.iaSugestao=F.o.iaSugestao; if(F.aiRes && F.aiRes.descricao && !o.descricao) o.descricao=F.aiRes.descricao;
     const btn=document.querySelector('[data-act="chamSend"]'); if(btn){ btn.disabled=true; btn.innerHTML='<span class="spin"></span> ENVIANDO'; }
     try{ for(const p of (F.pend||[])){ const f=await uploadFoto(p.blob); S.urls[f.path]=p.url; o.fotos.push(f); } F.pend=[]; }
