@@ -519,6 +519,7 @@ img{-webkit-user-drag:none;-webkit-touch-callout:none}
 .install small{color:var(--ink-3);font-size:12.5px}
 .install-b{background:var(--brass);color:#fff;font-weight:700;font-size:13.5px;padding:8px 14px;border-radius:99px}
 #lgUserF[hidden],#lgQuick[hidden]{display:none!important}
+body.v2 .nav.tecn [data-tab="painel"]{order:1}body.v2 .nav.tecn #nvSem{order:2}body.v2 .nav.tecn .nav-c{order:3}body.v2 .nav.tecn [data-tab="suites"]{order:4}body.v2 .nav.tecn [data-tab="ajustes"]{order:5}
 .lgq{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:color-mix(in srgb,var(--hero-ink) 8%,transparent);border:1px solid color-mix(in srgb,var(--hero-ink) 18%,transparent)}
 .lgq-av{width:48px;height:48px;border-radius:50%;background:#E0175A;color:#fff;display:grid;place-items:center;font-weight:800;font-size:16px;flex:none}
 .lgq-t{flex:1;min-width:0;display:grid;gap:1px;color:var(--hero-ink)}.lgq-t b{font-size:17px}.lgq-t small{font-size:12.5px;opacity:.7}
@@ -2928,6 +2929,7 @@ function vHoje(){
     h+=GQ.map(([k,l,cl])=>{ const g=lista.filter(x=>x.q===k); return g.length?'<div class="v2gh '+cl+'" id="v2q-'+k+'"><i></i>'+l+'<span>'+g.length+'</span></div><div class="v2list">'+g.map(rowH).join("")+'</div>':''; }).join("");
     h+='<p class="v2hint">Toque numa tarefa para fazer ela agora.</p>';
   }
+  if(!fz) h+='<button class="v2lk" data-act="arq" style="display:block;margin:14px auto 0">Ver tarefas concluídas</button>';
   if(fz) h+='<button class="v2done" data-act="arq">'+li("check",17,"currentColor",2.6)+'<span>'+fz+(fz>1?" concluídas hoje":" concluída hoje")+'</span><b>Ver</b></button>';
   return h;
 }
@@ -3036,14 +3038,14 @@ function render(){
   document.querySelector(".nav").hidden=pend; if(pend) fab.hidden=true;
   const rv=roleView(), tec=rv==="tecnico", rec=rv==="recepcao";
   const nc=document.querySelector(".nav-c"); if(nc){ nc.hidden=!(tec||rec); const k=rec?"rec":"tec"; if(nc.dataset.k!==k){ nc.dataset.k=k; nc.querySelector("span").innerHTML = rec ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4a1 1 0 0 0 1 1h3l5 4V5L7 9H4a1 1 0 0 0-1 1z"/><path d="M16 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg>'; } }
-  document.querySelector(".nav").classList.toggle("tec", tec||rec);
+  document.querySelector(".nav").classList.toggle("tec", tec||rec); document.querySelector(".nav").classList.toggle("tecn", tec);
   const pb=document.querySelector('.nav [data-tab="painel"]'); if(pb) pb.lastChild.nodeValue = tec ? "Tarefas" : rec ? "Chamados" : "Fila";
   const rb=document.querySelector('.nav button[data-act="tab"][data-tab="prev"]'); if(rb){ rb.lastChild.nodeValue = "Rotinas"; rb.hidden=tec||rec; }
-  const sbn=document.querySelector('.nav [data-tab="suites"]'); if(sbn) sbn.hidden=tec;
+  const sbn=document.querySelector('.nav [data-tab="suites"]'); if(sbn) sbn.hidden=tec&&!isV2();
   if(nc) nc.lastChild.nodeValue= rec ? "Chamar" : "Relatar";
   const v2=isV2(); document.body.classList.toggle("v2", v2);
   const nS=document.getElementById("nvSem"), nF=document.getElementById("nvFei");
-  if(nS) nS.hidden=!(v2&&tec); if(nF){ nF.hidden=!(v2&&(tec||rec)); nF.lastChild.nodeValue=rec?"Histórico":"Feitas"; }
+  if(nS) nS.hidden=!(v2&&tec); if(nF){ nF.hidden=!(v2&&rec); nF.lastChild.nodeValue="Histórico"; }
   if(v2&&tec&&pb) pb.lastChild.nodeValue="Hoje";
   if(v2&&(tec||rec)&&ajBtn) ajBtn.lastChild.nodeValue="Eu";
   if(tec||rec) fab.hidden=true;
