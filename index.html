@@ -2241,9 +2241,15 @@ function sheetCham(F){
   return h;
 }
 function isCancel(o){ return !!(o && (o.cancelado || o.solucao==="Cancelado pela recepção" || o.solucao==="Não procede")); }
+function mesmaPessoa(a,b){ if(!a||!b) return false; const na=norm(a).trim(), nb=norm(b).trim(); if(na===nb) return true;
+  const fa=na.split(/\s+/)[0], fb=nb.split(/\s+/)[0]; if(fa!==fb) return false;
+  return S.cfg.equipe.filter(e=>norm(String(e.nome||"")).trim().split(/\s+/)[0]===fa).length<=1; }
+function fezEu(o){ if(!S.me) return false; if(ehDe(o,S.me)) return true;
+  if([o.responsavel].concat(o.ajudantes||[]).some(n=>mesmaPessoa(n,S.me))) return true;
+  return (o.historico||[]).some(h=>h&&/^conclu|^feito|^começou|^iniciad/i.test(String(h.txt||""))&&mesmaPessoa(h.por,S.me)); }
 function arqBase(){
   return S.os.filter(o=>inUnit(o)&&o.status==="concluida"&&o.concluidoEm).filter(o=>
-    S.role==="tecnico" ? ehDe(o,S.me) :
+    S.role==="tecnico" ? fezEu(o) :
     S.role==="recepcao" ? o.origem==="recepcao" : true);
 }
 function diaCard(x){
