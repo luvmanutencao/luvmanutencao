@@ -1316,6 +1316,7 @@ body.v2{--brass:#E0175A;--brass-ink:#B0104A;--brass-soft:#FDE6EE}
 .v2hint{font-size:12.5px;color:var(--ink-3);text-align:center;margin:10px 0 0}
 .v2done{all:unset;box-sizing:border-box;cursor:pointer;width:100%;margin-top:14px;display:flex;align-items:center;gap:10px;background:var(--g-soft);color:var(--g);border-radius:14px;padding:13px 16px;font-weight:700;font-size:14px}
 .v2done span{flex:1}
+.v2done.hist{background:var(--surface);border:1px solid var(--line);color:var(--ink)}
 .v2vazio{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:28px 18px;display:grid;justify-items:center;gap:6px;text-align:center;color:var(--g)}
 .v2vazio b{font-size:18px;color:var(--ink)}.v2vazio p{margin:0;color:var(--ink-2);font-size:14px}
 .v2vazio.sm{padding:20px 16px}.v2vazio.sm b{font-size:16px}
@@ -2929,7 +2930,7 @@ function vHoje(){
     h+=GQ.map(([k,l,cl])=>{ const g=lista.filter(x=>x.q===k); return g.length?'<div class="v2gh '+cl+'" id="v2q-'+k+'"><i></i>'+l+'<span>'+g.length+'</span></div><div class="v2list">'+g.map(rowH).join("")+'</div>':''; }).join("");
     h+='<p class="v2hint">Toque numa tarefa para fazer ela agora.</p>';
   }
-  if(!fz) h+='<button class="v2lk" data-act="arq" style="display:block;margin:14px auto 0">Ver tarefas concluídas</button>';
+  if(!fz) h+='<button class="v2done hist" data-act="arq">'+li("clock",17)+'<span>Meu histórico de serviços</span><b>Ver</b></button>';
   if(fz) h+='<button class="v2done" data-act="arq">'+li("check",17,"currentColor",2.6)+'<span>'+fz+(fz>1?" concluídas hoje":" concluída hoje")+'</span><b>Ver</b></button>';
   return h;
 }
@@ -3487,7 +3488,7 @@ function vEquipe(){
   }).join("")+'</div>';
   return h;
 }
-const IC={user:'<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',key:'<circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 9-9M17 6l2 2M15 8l2 2"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',unit:'<path d="M4 20V8l8-4 8 4v12"/><path d="M9 20v-6h6v6"/>',area:'<path d="M4 6h16M4 12h16M4 18h10"/>',ia:'<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',out:'<path d="M15 4h4v16h-4M10 16l-4-4 4-4M6 12h10"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'};
+const IC={ hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',user:'<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',key:'<circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 9-9M17 6l2 2M15 8l2 2"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',unit:'<path d="M4 20V8l8-4 8 4v12"/><path d="M9 20v-6h6v6"/>',area:'<path d="M4 6h16M4 12h16M4 18h10"/>',ia:'<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',out:'<path d="M15 4h4v16h-4M10 16l-4-4 4-4M6 12h10"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'};
 function ico(k){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+IC[k]+'</svg>'; }
 function grow(act, icon, title, value, extra, tone){ return '<button class="grow" data-act="'+act+'"'+(extra||"")+'><span class="gi '+(tone||"")+'">'+ico(icon)+'</span><span class="gt">'+esc(title)+'</span>'+(value?'<span class="gv">'+value+'</span>':'')+'<span class="gc">›</span></button>'; }
 function profileHTML(){
@@ -3503,6 +3504,8 @@ function themeHTML(){ return ""; }
 function vAjustes(){
   const chefe=isChefe(), full=fullAccess();
   let h='<h1>'+(chefe?"Ajustes":"Conta")+'</h1><div class="sec">'+profileHTML()+'</div>';
+  if(S.role==="tecnico"||S.role==="recepcao"){ const ym=todayStr().slice(0,7), nM=arqBase().filter(o=>!isCancel(o)&&localDate(o.concluidoEm).slice(0,7)===ym).length;
+    h+='<div class="glabel">'+(S.role==="tecnico"?"O que eu fiz":"Chamados")+'</div><div class="glist">'+grow("arq","hist",S.role==="tecnico"?"Meu histórico de serviços":"Histórico de chamados",nM+" este mês")+'</div>'; }
   h+='<div class="glabel">Conta</div><div class="glist">'+(chefe?'':grow("tab","area","Minhas rotinas e preventivas","",' data-tab="prev"'))+(chefe?grow("modoEntrar","area","Visão da manutenção"):'')+grow("sheetSenha","key","Trocar senha")+grow("sheetTema","moon","Aparência e layout",themeLabel()+(isV2()?" · novo":" · clássico"))+grow("guia","user","Como usar o app")+'</div><p style="text-align:center;margin-top:10px"><a href="privacidade.html" style="color:var(--ink-3);font-size:12.5px">Política de privacidade</a></p>';
   if(chefe){
     if(full){
