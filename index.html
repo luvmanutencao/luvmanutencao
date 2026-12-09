@@ -1259,6 +1259,21 @@ main{padding-top:16px}
 .selo.sm{padding:9px 12px;font-size:13.5px}
 .pq2{display:flex;flex-wrap:wrap;gap:8px}.pq2 button{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:700 14px var(--font);padding:10px 14px;border-radius:99px;min-height:44px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}.pq2 button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.pq2 button i{font-style:normal;font-size:11px;opacity:.75}
 .tna{margin-top:14px;background:var(--y-soft);border-radius:18px;padding:14px;display:grid;gap:12px}.tna-t{display:grid;gap:2px;font-size:15px;color:var(--ink)}.tna-t b{font-weight:800}.tna-a{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mu-d{margin:18px 4px 8px;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--ink-3);text-transform:uppercase}
+.mu{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:10px;margin-bottom:10px}
+.mu.novo{border-color:color-mix(in srgb,var(--brass) 45%,var(--line));box-shadow:0 6px 18px -12px rgba(224,23,90,.45)}
+.mu-h{display:flex;align-items:center;gap:10px}.mu-i{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none}
+.mu-ok .mu-i{background:var(--g-soft);color:var(--g)}.mu-oc .mu-i{background:var(--y-soft);color:var(--y)}.mu-dv .mu-i{background:var(--r-soft);color:var(--r)}
+.mu-t{flex:1;min-width:0;display:grid}.mu-t b{font-size:14px}.mu-t small{font-size:12.5px;color:var(--ink-2)}
+.mu-n{font-style:normal;font-size:11px;font-weight:800;color:#fff;background:var(--brass);padding:3px 8px;border-radius:99px}
+.mu-b{all:unset;cursor:pointer;display:grid;gap:4px}.mu-b b{font-size:16px;line-height:1.3}.mu-b span{font-size:14px;color:var(--ink-2);line-height:1.4}.mu-b .mu-st{font-size:11.5px;font-weight:800;color:var(--ink-3)}
+.mu-ph{all:unset;cursor:pointer;display:block}.mu-ph img{width:100%;max-height:200px;object-fit:cover;border-radius:12px;display:block}
+.mu-f{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:10px}
+.mu-v{flex:1;min-width:0;display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--ink-3)}
+.mu-c{border:0;background:var(--ink);color:var(--bg);font:800 13.5px var(--font);padding:0 16px;min-height:40px;border-radius:12px;cursor:pointer}
+.mu-cnt{color:var(--brass)}
+.nbadge{position:absolute;top:2px;right:14px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#E0175A;color:#fff;font-size:10.5px;font-weight:800;display:grid;place-items:center;box-sizing:border-box}
+.nav button{position:relative}
 .v2kpi.tn{margin-top:14px}.v2kpi.tn b{font-size:21px}
 .rcm{display:grid;gap:6px}
 .rcm-b{max-width:85%;padding:8px 11px;border-radius:14px;display:grid;gap:1px;font-size:14px;font-weight:600}
@@ -1404,7 +1419,7 @@ body.v2 .relbtn{margin-top:16px}
       <button class="nv2" id="nvSem" data-act="goRot" data-v="dia" data-tab="prev" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Semana</button>
       <button data-act="tab" data-tab="suites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Suítes</button>
       <button class="nav-c" data-act="new" aria-label="Relatar problema" hidden><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg></span>Relatar</button>
-      <button class="nv2" id="nvFei" data-act="arq" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Feitas</button>
+      <button class="nv2" id="nvFei" data-act="tab" data-tab="mural" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Feitas</button>
       <button data-act="tab" data-tab="prev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 2M9 2.5h6"/></svg>Rotinas</button>
       <button data-act="tab" data-tab="equipe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.4 3 5.2"/></svg>Equipe</button>
       <button data-act="tab" data-tab="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Ajustes</button>
@@ -1753,9 +1768,16 @@ async function send(coll, id, data){
   return true;
 }
 async function write(coll, obj){
-  const o=clone(obj); const arr=ARR[coll]; if(arr) upsert(arr(),o);
+  const o=clone(obj); const arr=ARR[coll];
+  const prev = coll==="os" && arr ? clone(arr().find(x=>x.id===o.id)||null) : null;
+  if(arr) upsert(arr(),o);
   cacheSave(); render();
-  await send(coll, o.id, o);
+  const r=await send(coll, o.id, o);
+  if(coll==="os"){ try{
+    if(o.status==="concluida" && (!prev || prev.status!=="concluida") && !isCancel(o) && o.solucao!=="Não procede") avisar("pronto", o);
+    else if(o.status==="triagem" && (!prev || prev.status!=="triagem")) avisar(o.devolvida?"devolvida":"ocorrencia", o);
+  }catch(e){} }
+  return r;
 }
 async function remove(coll, id){
   const arr=ARR[coll], o=arr?arr().find(x=>x.id===id):null;
@@ -2837,6 +2859,48 @@ function msg7(p){
 }
 
 /* ===================== render ===================== */
+/* ===================== MURAL (substitui o grupo do WhatsApp) ===================== */
+function autorEv(e){ const o=e.o; return e.k==="done" ? (o.responsavel||"") : e.k==="dev" ? ((o.devolvida||e.d||{}).por||"") : (o.relatadoPor||o.abertoPor||""); }
+function eventos(dias){
+  const lim=Date.now()-(dias||7)*864e5, out=[];
+  S.os.filter(inUnit).forEach(o=>{
+    if(o.status==="concluida"&&o.concluidoEm&&!isCancel(o)&&o.solucao!=="Não procede"&&new Date(o.concluidoEm).getTime()>=lim) out.push({k:"done", at:o.concluidoEm, o});
+    if((o.relatadoPor||o.origem==="recepcao")&&o.criadoEm&&new Date(o.criadoEm).getTime()>=lim) out.push({k:"oco", at:o.criadoEm, o});
+    (o.devolucoes||[]).concat(o.devolvida?[o.devolvida]:[]).forEach(d=>{ if(d&&d.em&&new Date(d.em).getTime()>=lim) out.push({k:"dev", at:d.em, o, d}); });
+  });
+  return out.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+}
+function evKey(e){ return e.k+(e.k==="dev"?"@"+e.at:""); }
+function vistoPor(e){ const k=evKey(e); return (e.o.vistos||[]).filter(v=>v&&v.ev===k); }
+function jaVi(e){ return !S.cpf || mesmaPessoa(autorEv(e),S.me) || vistoPor(e).some(v=>v.cpf===S.cpf); }
+function muralNovos(){ return eventos(3).filter(e=>!jaVi(e)).length; }
+function vMural(){
+  const dias=S.muralDias||7, f=S.muralF||"all", ev=eventos(dias);
+  const novos=ev.filter(e=>!jaVi(e)), cnt=k=>ev.filter(e=>e.k===k).length;
+  let h='<div class="v2top"><div><small>'+esc(curUnit().nome)+' · últimos '+dias+' dias</small><h1>Mural</h1></div>'+(novos.length?'<button class="sem-b g" style="min-height:44px" data-act="muralTudo">'+li("check",16,"currentColor",2.6)+'Marcar '+novos.length+' como visto</button>':'')+'</div>';
+  h+='<p class="sub" style="margin-top:6px">Tudo o que foi feito e relatado na manutenção, em um lugar só. Toque em <b>Ciente</b> para mostrar que você viu.</p>';
+  h+='<div class="v2chips" role="group" aria-label="Filtrar">'+[["all","Tudo",ev.length],["novo","Não vistos",novos.length],["done","Feitos",cnt("done")],["oco","Ocorrências",cnt("oco")],["dev","Devolvidos",cnt("dev")]].filter(x=>x[0]==="all"||x[2]).map(([k,l,c])=>'<button data-act="muralF" data-v="'+k+'" aria-pressed="'+(f===k)+'">'+l+' <i>'+c+'</i></button>').join("")+'</div>';
+  const vis=ev.filter(e=>f==="all"||(f==="novo"?!jaVi(e):e.k===f));
+  if(!vis.length) return h+'<div class="v2vazio sm">'+li("check",26,"currentColor",2.4)+'<b>'+(f==="novo"?"Você está em dia":"Nada por aqui")+'</b><p>'+(f==="novo"?"Viu tudo o que aconteceu.":"Nenhum registro neste período.")+'</p></div>';
+  let dia="";
+  vis.forEach(e=>{ const d=localDate(e.at); if(d!==dia){ dia=d; h+='<div class="mu-d">'+(d===todayStr()?"Hoje":d===addDays(todayStr(),-1)?"Ontem":fmtD(d))+'</div>'; } h+=muralCard(e); });
+  if(dias<30) h+='<button class="btn ghost" style="width:100%;margin-top:14px" data-act="muralMais">Ver mais dias</button>';
+  return h;
+}
+function muralCard(e){
+  const o=e.o, vp=vistoPor(e), eu=mesmaPessoa(autorEv(e),S.me), vi=jaVi(e), quem=first(autorEv(e))||"Equipe";
+  const K={done:["ok","check","Feito"],oco:["oc","mega","Ocorrência"],dev:["dv","undo","Devolvido"]}[e.k];
+  const ad=adPar(o.fotos), f1=(o.fotos||[])[0];
+  let txt="";
+  if(e.k==="done") txt=(o.solucao&&o.solucao!=="Concluída"?o.solucao:"")||"";
+  else if(e.k==="oco") txt=o.descricao&&o.descricao!==o.titulo?o.descricao:"";
+  else txt=((e.d||{}).texto)||"";
+  const fotos = e.k==="done" ? adMini(ad.antes, ad.depois, o.titulo) : (f1&&fotoSrc(f1.path)?'<button class="mu-ph" data-act="open" data-id="'+o.id+'"><img src="'+esc(fotoSrc(f1.path))+'" alt="Foto do relato"></button>':'');
+  return '<article class="mu'+(vi?"":" novo")+' mu-'+K[0]+'"><div class="mu-h"><span class="mu-i">'+li(e.k==="oco"&&o.origem==="recepcao"?"phone":K[1],17,"currentColor",2.3)+'</span><div class="mu-t"><b>'+(e.k==="oco"&&o.origem==="recepcao"?"Chamado":K[2])+' · '+esc(localLabel(o.local))+'</b><small>'+esc(quem)+(e.k==="oco"&&o.origem==="recepcao"?" (recepção)":"")+' · '+fmtT(e.at)+'</small></div>'+(vi?'':'<em class="mu-n">novo</em>')+'</div>'+
+    '<button class="mu-b" data-act="open" data-id="'+o.id+'"><b>'+esc(o.titulo||"Sem título")+'</b>'+(txt?'<span>'+esc(txt).slice(0,220)+'</span>':'')+(e.k!=="done"&&isOpen(o)?'<span class="mu-st">'+esc(tagOf(o)[0])+'</span>':'')+'</button>'+fotos+
+    '<div class="mu-f"><span class="mu-v">'+(vp.length?li("check",14,"currentColor",2.6)+'Visto por '+esc(vp.map(v=>first(v.nome)).join(", ")):'Ninguém viu ainda')+'</span>'+(eu||vi?'':'<button class="mu-c" data-act="muralCiente" data-id="'+o.id+'" data-ev="'+esc(evKey(e))+'">Ciente</button>')+'</div></article>';
+}
+function marcarVisto(o, ev){ if(!S.cpf) return null; const c=clone(o); c.vistos=(c.vistos||[]).filter(v=>!(v.cpf===S.cpf&&v.ev===ev)).concat([{id:S.cpf+":"+ev, cpf:S.cpf, nome:S.me||"", ev, em:nowISO()}]); return c; }
 /* ===================== LINHA DIRETA RECEPÇÃO ↔ MANUTENÇÃO ===================== */
 const TEC_RESP=["Em 10 min","Estou em outra urgência","Preciso de peça","Preciso de mais 15 min"];
 const REC_RESP=["Convidado já saiu","Pode entrar na suíte","É urgente!","Obrigada!"];
@@ -2937,6 +3001,7 @@ function vHoje(){
     h+='<p class="v2hint">Toque numa tarefa para fazer ela agora.</p>';
   }
   if(!fz) h+='<button class="v2done hist" data-act="arq">'+li("clock",17)+'<span>Meu histórico de serviços</span><b>Ver</b></button>';
+  { const nm=muralNovos(); h+='<button class="v2done hist" data-act="tab" data-tab="mural">'+li("list",17)+'<span>Mural da manutenção'+(nm?' · <b class="mu-cnt">'+nm+'</b>':'')+'</span><b>Ver</b></button>'; }
   if(fz) h+='<button class="v2done" data-act="arq">'+li("check",17,"currentColor",2.6)+'<span>'+fz+(fz>1?" concluídas hoje":" concluída hoje")+'</span><b>Ver</b></button>';
   return h;
 }
@@ -2993,6 +3058,7 @@ function painelTopV2(myQ, tri, blocked){
   const n=tri.length+(cadsV.length?1:0);
   let h='<div class="v2top g"><div><small>'+esc(dateLong())+' · '+esc(curUnit().nome)+'</small><h1>'+(n?(n===1?"1 coisa precisa de você":n+" coisas precisam de você"):"Tudo em ordem")+'</h1></div></div>'+installBanner()+workBanner();
   h+='<div class="v2kpi"><div><b>'+myQ.length+'</b><span>abertas</span></div><div class="'+(lateAll?"y":"")+'"><b>'+lateAll+'</b><span>atrasadas</span></div><div class="g"><b>'+(pct==null?"—":pct+"%")+'</b><span>no prazo · mês</span></div></div>';
+  { const nm=muralNovos(); h+='<button class="v2done hist mu-entry" data-act="tab" data-tab="mural">'+li("list",17)+'<span>Mural da manutenção'+(nm?' · <b class="mu-cnt">'+nm+' novidade'+(nm>1?'s':'')+'</b>':'')+'</span><b>Ver</b></button>'; }
   if(n||blocked.length) h+='<div class="v2lbl"><span>PRECISA DE VOCÊ</span></div>';
   if(cadsV.length) h+='<button class="alert sec linkalert" data-act="tab" data-tab="equipe">👤 '+cadsV.length+' pedido'+(cadsV.length>1?'s':'')+' de acesso para aprovar ›</button>';
   if(tri.length) h+='<div class="tri-list v2tri">'+tri.slice(0,8).map(triCard).join("")+'</div>'+(tri.length>8?'<p class="v2hint">+'+(tri.length-8)+' para avaliar</p>':'');
@@ -3052,11 +3118,11 @@ function render(){
   if(nc) nc.lastChild.nodeValue= rec ? "Chamar" : "Relatar";
   const v2=isV2(); document.body.classList.toggle("v2", v2);
   const nS=document.getElementById("nvSem"), nF=document.getElementById("nvFei");
-  if(nS) nS.hidden=!(v2&&tec); if(nF){ nF.hidden=!(v2&&rec); nF.lastChild.nodeValue="Histórico"; }
+  if(nS) nS.hidden=!(v2&&tec); if(nF){ nF.hidden=!(v2&&rec); nF.lastChild.nodeValue="Mural"; const nn=muralNovos(); let bd=nF.querySelector(".nbadge"); if(nn){ if(!bd){ bd=document.createElement("span"); bd.className="nbadge"; nF.appendChild(bd); } bd.textContent=nn>9?"9+":nn; nF.insertBefore(bd,nF.lastChild); } else if(bd) bd.remove(); }
   if(v2&&tec&&pb) pb.lastChild.nodeValue="Hoje";
   if(v2&&(tec||rec)&&ajBtn) ajBtn.lastChild.nodeValue="Eu";
   if(tec||rec) fab.hidden=true;
-  const fn= pend ? vPendente : ({painel:(tec?(isV2()?vHoje:vPaPum):rec?(isV2()?vRecepcaoV2:vRecepcao):modoAtivo()?vModoTec:vPainel), suites:vSuites, prev:vRot, equipe:vEquipe, ajustes:vAjustes}[S.tab] || vPainel);
+  const fn= pend ? vPendente : ({painel:(tec?(isV2()?vHoje:vPaPum):rec?(isV2()?vRecepcaoV2:vRecepcao):modoAtivo()?vModoTec:vPainel), suites:vSuites, prev:vRot, equipe:vEquipe, ajustes:vAjustes, mural:vMural}[S.tab] || vPainel);
   const ae=document.activeElement, aid=(ae&&v.contains(ae))?ae.id:null, apos=ae&&ae.selectionStart;
   try{ if(S.mode!=="loading"&&["tecnico","recepcao","supervisor","gerente"].includes(S.role)) localStorage.setItem("luvman.role",JSON.stringify({k:S.cpf,r:S.role})); }catch(e){}
   const wasSk=v.dataset.sk==="1", nowSk=(S.mode==="loading" && !S.hasCache);
@@ -3795,6 +3861,10 @@ const A = {
     S.modo={quem:t?t.nome:S.me}; try{ localStorage.setItem("luvman.modo",JSON.stringify(S.modo)); }catch(e){} S.tab="painel"; render(); window.scrollTo({top:0}); },
   turnoSou(){ turnoOk(); haptic(); render(); },
   chamVazia(){ const F=S.form; F.vazia=!F.vazia; haptic(); refreshSheet(); },
+  muralF(el){ S.muralF=el.dataset.v; haptic(); render(); },
+  muralMais(){ S.muralDias=(S.muralDias||7)>=14?30:14; render(); },
+  muralCiente(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=marcarVisto(o, el.dataset.ev); if(c){ write("os",c); haptic(); } },
+  muralTudo(){ const by={}; eventos(S.muralDias||7).filter(e=>!jaVi(e)).forEach(e=>{ const base=by[e.o.id]||e.o; by[e.o.id]=marcarVisto(base, evKey(e)); }); Object.values(by).forEach(c=>c&&write("os",c)); haptic(); toast("Tudo marcado como visto", true); },
   recCobrar(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); c.cobrancas=(c.cobrancas||0)+1; c.ultCobranca=nowISO(); hist(c,"Recepção cobrou ("+c.cobrancas+"x)"); c.atualizadoEm=nowISO(); avisar("cobranca",c,write("os",c)); haptic(); toast("Cobrança enviada para "+(first(c.responsavel)||"a manutenção"), true); },
   recLivre(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); c.suiteLivre={em:nowISO(), por:S.me||"Recepção"}; hist(c,"Recepção liberou a suíte para entrar"); c.atualizadoEm=nowISO(); avisar("livre",c,write("os",c)); haptic(); toast("Avisado: suíte liberada", true); },
   recConf(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); c.conferido={em:nowISO(), por:S.me||"Recepção"}; hist(c,"Recepção conferiu"); c.atualizadoEm=nowISO(); write("os",c); haptic(); toast("Conferido ✓", true); },
