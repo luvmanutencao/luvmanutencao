@@ -1274,6 +1274,19 @@ main{padding-top:16px}
 .mu-cnt{color:var(--brass)}
 .nbadge{position:absolute;top:2px;right:14px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#E0175A;color:#fff;font-size:10.5px;font-weight:800;display:grid;place-items:center;box-sizing:border-box}
 .nav button{position:relative}
+.mc-btn{all:unset;box-sizing:border-box;cursor:pointer;width:100%;margin-top:14px;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;background:var(--surface);border:1.5px dashed color-mix(in srgb,var(--brass) 55%,var(--line));color:var(--brass)}
+.mc-btn span{flex:1;display:grid;gap:1px}.mc-btn b{font-size:15.5px;color:var(--ink)}.mc-btn small{font-size:12.5px;color:var(--ink-2)}
+.mcf{margin-top:14px;background:#1F6B43;color:#fff;border-radius:22px;padding:14px;display:grid;gap:10px}
+.mcf-h{display:flex;align-items:center;gap:8px;font-size:12.5px;letter-spacing:.1em}.mcf-h b{font-weight:800}.mcf-h span{margin-left:auto;letter-spacing:0;opacity:.9;font-weight:600}
+.mcf-i{background:rgba(255,255,255,.12);border-radius:16px;padding:10px;display:flex;align-items:center;gap:10px}
+.mcf-i .mc-ph img{width:54px;height:54px;border-radius:12px;object-fit:cover;display:block}
+.mcf-t{flex:1;min-width:0;display:grid;gap:2px}.mcf-t b{font-size:15px}.mcf-t small{font-size:12px;opacity:.9}
+.mcf-i .sem-b{min-height:44px;background:#fff;color:#1F6B43;padding:0 12px;font-size:14px}
+.mc-ph{all:unset;cursor:pointer;display:block;flex:none}
+.mu-mc .mu-i{background:var(--g-soft);color:var(--g)}.mu-mc .mc-ph img{width:100%;max-height:220px;object-fit:cover;border-radius:12px;display:block}
+.mc-l{display:grid;gap:8px}.mc{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px}
+.mc .mc-ph img{width:56px;height:56px;border-radius:12px;object-fit:cover;display:block}.mc-b{flex:1;min-width:0;display:grid;gap:2px}.mc-b b{font-size:14.5px}.mc-b small{font-size:12px;color:var(--ink-3)}
+.mc-v{font-size:12.5px;color:var(--ink-3);display:flex;align-items:center;gap:4px}.mc-v.ok{color:var(--g);font-weight:700}
 .v2kpi.tn{margin-top:14px}.v2kpi.tn b{font-size:21px}
 .rcm{display:grid;gap:6px}
 .rcm-b{max-width:85%;padding:8px 11px;border-radius:14px;display:grid;gap:1px;font-size:14px;font-weight:600}
@@ -1500,7 +1513,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const S = {
   os:[], prev:[], cfg:normCfg(null), mode:"loading", hasCache:false, session:null, me:"", cpf:"", role:"setup",
   unit:null, tab:"painel", lastTab:null, f:{status:"abertas", resp:"", sem:"", urg:0}, hm:"", hv:"os", rot:{view:"dia", day:new Date().getDay(), mine:true},
-  form:null, urls:{}, signQ:new Set(), cads:[], server:null, ativ:[], q:[], eqv:"pessoas"
+  form:null, urls:{}, signQ:new Set(), cads:[], server:null, ativ:[], avisos:[], q:[], eqv:"pessoas"
 };
 
 /* ===================== utilidades ===================== */
@@ -1694,7 +1707,7 @@ function netErr(e){
   else toast("Não salvou: "+m.slice(0,120));
   try{ console.warn("LUV erro:", e); }catch(x){}
 }
-const ARR={os:()=>S.os, preventivas:()=>S.prev, atividade:()=>S.ativ, cadastro:()=>S.cads};
+const ARR={os:()=>S.os, preventivas:()=>S.prev, atividade:()=>S.ativ, cadastro:()=>S.cads, aviso:()=>S.avisos};
 /* ===== mesclagem: junta as mudanças em vez de sobrescrever ===== */
 S.base={};
 function eqJ(a,b){ return JSON.stringify(a===undefined?null:a)===JSON.stringify(b===undefined?null:b); }
@@ -1808,7 +1821,7 @@ async function loadAll2(){
   if(error){ S.mode="offline"; render(); if(/jwt|auth/i.test(error.message||"")) showLogin(); return; }
   try{ const st=await sb.rpc("man_status"); S.server = st.error ? null : st.data; }catch(e){ S.server=null; }
   const antigas=S.os.filter(o=>o.status==="concluida"&&o.concluidoEm&&(Date.now()-new Date(o.concluidoEm).getTime())>90*864e5);
-  S.os=[]; S.prev=[]; S.cads=[]; S.ativ=[]; let cfgSeen=false;
+  S.os=[]; S.prev=[]; S.cads=[]; S.ativ=[]; S.avisos=[]; let cfgSeen=false;
   antigas.forEach(o=>{ if(!data.some(r=>r.colecao==="os"&&r.id===o.id)) S.os.push(o); });
   data.forEach(r=>{ applyRow(r); if(r.colecao==="config") cfgSeen=true; });
   qApply();
@@ -1844,7 +1857,8 @@ async function start(){
   await loadAll();
   sb.channel("man_docs_live").on("postgres_changes",{event:"*", schema:"public", table:"man_docs"}, p=>{
     const antes = p.new && p.new.colecao==="os" ? S.os.find(x=>x.id===p.new.id) : null;
-    if(p.eventType==="DELETE") dropRow(p.old); else { applyRow(p.new); if(p.new.colecao==="os") try{ avisoAoVivo(antes&&clone(antes), p.new.data, p.eventType==="INSERT"); }catch(e){} }
+    if(p.eventType==="DELETE") dropRow(p.old); else { applyRow(p.new); if(p.new.colecao==="os") try{ avisoAoVivo(antes&&clone(antes), p.new.data, p.eventType==="INSERT"); }catch(e){}
+      if(p.new.colecao==="aviso" && p.eventType==="INSERT") try{ const a=Object.assign({},p.new.data,{id:p.new.id}); if(mercParaMim(a)){ toast("📦 Chegou: "+a.texto+" · "+(first(a.por)||"recepção")); ding(2); } }catch(e){} }
     cacheSave(); render();
   }).subscribe();
   presInit();
@@ -2859,6 +2873,34 @@ function msg7(p){
 }
 
 /* ===================== render ===================== */
+/* ===================== CHEGOU MERCADORIA (recepção) ===================== */
+const MERC_ONDE=["Recepção","Depósito","Cozinha","Rouparia","Manutenção"];
+function avisosUn(){ return (S.avisos||[]).filter(a=>a&&a.tipo==="mercadoria"&&(a.unidade||S.cfg.unidades[0].id)===curUnit().id); }
+function mercParaMim(a){ if(!S.role||mesmaPessoa(a.por,S.me)) return false; if(isChefe()) return true; return S.role==="tecnico" && (a.para||[]).includes("manutencao"); }
+function mercCiente(a){ return (a.cientes||[]).some(c=>c.cpf===S.cpf); }
+function mercPendentes(){ const lim=Date.now()-7*864e5; return avisosUn().filter(a=>new Date(a.em).getTime()>=lim&&mercParaMim(a)&&!mercCiente(a)).sort((x,y)=>String(y.em).localeCompare(String(x.em))); }
+function mercFoto(a){ const f=(a.fotos||[])[0]; return f&&fotoSrc(f.path)?'<button class="mc-ph" data-act="foto" data-p="'+esc(f.path)+'"><img src="'+esc(fotoSrc(f.path))+'" alt="Foto da mercadoria"></button>':''; }
+function mercFaixa(){
+  const L=mercPendentes(); if(!L.length) return "";
+  return '<section class="mcf"><div class="mcf-h">'+li("archive",17,"currentColor",2.2)+'<b>CHEGOU MERCADORIA</b><span>'+(L.length>1?L.length+" avisos":"confirme que viu")+'</span></div>'+L.slice(0,3).map(a=>
+    '<div class="mcf-i">'+mercFoto(a)+'<div class="mcf-t"><b>'+esc(a.texto||"Mercadoria")+'</b><small>'+esc(first(a.por)||"Recepção")+' · '+fmtT(a.em)+(a.onde?' · guardado: '+esc(a.onde):'')+'</small></div><button class="sem-b g" data-act="mercCiente" data-id="'+a.id+'">'+li("check",17,"currentColor",2.6)+'Ciente</button></div>').join("")+
+    (L.length>3?'<button class="v2lk" data-act="tab" data-tab="mural" style="color:#fff">Ver todos no Mural</button>':'')+'</section>';
+}
+function mercCard(a){
+  const ci=(a.cientes||[]);
+  return '<div class="mc">'+mercFoto(a)+'<div class="mc-b"><b>'+esc(a.texto||"Mercadoria")+'</b><small>'+fmtT(a.em)+(a.onde?' · '+esc(a.onde):'')+'</small><span class="mc-v '+(ci.length?"ok":"")+'">'+(ci.length?li("check",13,"currentColor",2.6)+'Ciente: '+esc(ci.map(c=>first(c.nome)).join(", ")):'Aguardando alguém confirmar')+'</span></div></div>';
+}
+function sheetMerc(F){
+  const pend=(F.pend||[]).length||F.up;
+  let h='<div class="sheet-h"><div><h2 id="shT">📦 Chegou mercadoria</h2><div class="sub" style="font-size:13.5px">Avise a gerência que um pedido chegou</div></div><button class="close" data-act="close" aria-label="Fechar">×</button></div><div class="sheet-b">';
+  h+='<div class="lbl2"><span>1 · FOTO DO QUE CHEGOU</span></div>'+fotosHTML(F,true);
+  h+='<div class="lbl2"><span>2 · O QUE CHEGOU?</span></div><div class="field"><input class="inp" data-in="mercTxt" placeholder="Ex.: azeite e vinagre, 2 caixas de toalha…" value="'+esc(F.texto||"")+'" maxlength="140"></div>';
+  h+='<div class="lbl2"><span>3 · ONDE FICOU GUARDADO?</span><small class="muted" style="font-size:12px">opcional</small></div><div class="pq2">'+MERC_ONDE.map(o=>'<button class="'+(F.onde===o?"on":"")+'" data-act="mercOnde" data-v="'+esc(o)+'">'+esc(o)+'</button>').join("")+'</div>';
+  h+='<div class="lbl2"><span>4 · QUEM PRECISA SABER?</span></div><div class="pq2"><button class="on" disabled>'+li("check",14,"currentColor",2.6)+'Gerência</button><button class="'+(F.manut?"on":"")+'" data-act="mercManut">'+(F.manut?li("check",14,"currentColor",2.6):'')+'Manutenção</button></div>';
+  const ok=(F.texto||"").trim()||pend;
+  h+='</div><div class="bar2"><button class="b2 go" data-act="mercSend"'+(ok&&!F.sending?'':' disabled')+'>'+(F.sending?'Enviando…':'Avisar que chegou')+'</button></div>';
+  return h;
+}
 /* ===================== MURAL (substitui o grupo do WhatsApp) ===================== */
 function autorEv(e){ const o=e.o; return e.k==="done" ? (o.responsavel||"") : e.k==="dev" ? ((o.devolvida||e.d||{}).por||"") : (o.relatadoPor||o.abertoPor||""); }
 function eventos(dias){
@@ -2868,18 +2910,19 @@ function eventos(dias){
     if((o.relatadoPor||o.origem==="recepcao")&&o.criadoEm&&new Date(o.criadoEm).getTime()>=lim) out.push({k:"oco", at:o.criadoEm, o});
     (o.devolucoes||[]).concat(o.devolvida?[o.devolvida]:[]).forEach(d=>{ if(d&&d.em&&new Date(d.em).getTime()>=lim) out.push({k:"dev", at:d.em, o, d}); });
   });
+  avisosUn().forEach(a=>{ if(new Date(a.em).getTime()>=lim) out.push({k:"merc", at:a.em, a, o:{id:a.id, local:"", vistos:[]}}); });
   return out.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
 }
 function evKey(e){ return e.k+(e.k==="dev"?"@"+e.at:""); }
 function vistoPor(e){ const k=evKey(e); return (e.o.vistos||[]).filter(v=>v&&v.ev===k); }
-function jaVi(e){ return !S.cpf || mesmaPessoa(autorEv(e),S.me) || vistoPor(e).some(v=>v.cpf===S.cpf); }
+function jaVi(e){ if(e.k==="merc") return !S.cpf || mesmaPessoa(e.a.por,S.me) || mercCiente(e.a) || !mercParaMim(e.a); return !S.cpf || mesmaPessoa(autorEv(e),S.me) || vistoPor(e).some(v=>v.cpf===S.cpf); }
 function muralNovos(){ return eventos(3).filter(e=>!jaVi(e)).length; }
 function vMural(){
   const dias=S.muralDias||7, f=S.muralF||"all", ev=eventos(dias);
   const novos=ev.filter(e=>!jaVi(e)), cnt=k=>ev.filter(e=>e.k===k).length;
   let h='<div class="v2top"><div><small>'+esc(curUnit().nome)+' · últimos '+dias+' dias</small><h1>Mural</h1></div>'+(novos.length?'<button class="sem-b g" style="min-height:44px" data-act="muralTudo">'+li("check",16,"currentColor",2.6)+'Marcar '+novos.length+' como visto</button>':'')+'</div>';
   h+='<p class="sub" style="margin-top:6px">Tudo o que foi feito e relatado na manutenção, em um lugar só. Toque em <b>Ciente</b> para mostrar que você viu.</p>';
-  h+='<div class="v2chips" role="group" aria-label="Filtrar">'+[["all","Tudo",ev.length],["novo","Não vistos",novos.length],["done","Feitos",cnt("done")],["oco","Ocorrências",cnt("oco")],["dev","Devolvidos",cnt("dev")]].filter(x=>x[0]==="all"||x[2]).map(([k,l,c])=>'<button data-act="muralF" data-v="'+k+'" aria-pressed="'+(f===k)+'">'+l+' <i>'+c+'</i></button>').join("")+'</div>';
+  h+='<div class="v2chips" role="group" aria-label="Filtrar">'+[["all","Tudo",ev.length],["novo","Não vistos",novos.length],["done","Feitos",cnt("done")],["oco","Ocorrências",cnt("oco")],["merc","Mercadorias",cnt("merc")],["dev","Devolvidos",cnt("dev")]].filter(x=>x[0]==="all"||x[2]).map(([k,l,c])=>'<button data-act="muralF" data-v="'+k+'" aria-pressed="'+(f===k)+'">'+l+' <i>'+c+'</i></button>').join("")+'</div>';
   const vis=ev.filter(e=>f==="all"||(f==="novo"?!jaVi(e):e.k===f));
   if(!vis.length) return h+'<div class="v2vazio sm">'+li("check",26,"currentColor",2.4)+'<b>'+(f==="novo"?"Você está em dia":"Nada por aqui")+'</b><p>'+(f==="novo"?"Viu tudo o que aconteceu.":"Nenhum registro neste período.")+'</p></div>';
   let dia="";
@@ -2888,6 +2931,9 @@ function vMural(){
   return h;
 }
 function muralCard(e){
+  if(e.k==="merc"){ const a=e.a, ci=a.cientes||[], vi=jaVi(e);
+    return '<article class="mu mu-mc'+(vi?"":" novo")+'"><div class="mu-h"><span class="mu-i">'+li("archive",17,"currentColor",2.3)+'</span><div class="mu-t"><b>Chegou mercadoria'+(a.onde?' · '+esc(a.onde):'')+'</b><small>'+esc(first(a.por)||"Recepção")+' (recepção) · '+fmtT(a.em)+'</small></div>'+(vi?'':'<em class="mu-n">novo</em>')+'</div><div class="mu-b"><b>'+esc(a.texto)+'</b></div>'+mercFoto(a)+
+      '<div class="mu-f"><span class="mu-v">'+(ci.length?li("check",14,"currentColor",2.6)+'Ciente: '+esc(ci.map(c=>first(c.nome)).join(", ")):'Ninguém confirmou ainda')+'</span>'+(mercParaMim(a)&&!mercCiente(a)?'<button class="mu-c" data-act="mercCiente" data-id="'+a.id+'">Ciente</button>':'')+'</div></article>'; }
   const o=e.o, vp=vistoPor(e), eu=mesmaPessoa(autorEv(e),S.me), vi=jaVi(e), quem=first(autorEv(e))||"Equipe";
   const K={done:["ok","check","Feito"],oco:["oc","mega","Ocorrência"],dev:["dv","undo","Devolvido"]}[e.k];
   const ad=adPar(o.fotos), f1=(o.fotos||[])[0];
@@ -2978,7 +3024,7 @@ function vHoje(){
   const frase = at ? (hj?"Comece pelas atrasadas e depois as de hoje":"Coloque em dia o que ficou para trás") : hj ? (fz?(hj===1?"Falta 1 para fechar o dia":"Faltam "+hj+" para fechar o dia"):"Bora começar? "+hj+(hj>1?" para hoje":" para hoje")) : fz ? "Dia fechado. Mandou bem!" : "Nada marcado para hoje";
   const dchips=[at?'<button class="v2dc r" data-act="v2q" data-v="atr">'+at+(at>1?" atrasadas":" atrasada")+'</button>':'', hj?'<button class="v2dc y" data-act="v2q" data-v="hoje">'+hj+' para hoje</button>':'', dp?'<button class="v2dc n" data-act="v2q" data-v="dep">'+dp+' nos próximos dias</button>':''].join("");
   let h='<header class="v2hero">'+v2Ring(fz,total)+'<div class="v2hero-t"><small>'+esc(dateLong())+'</small><h1>'+esc(greeting())+'</h1><span>'+esc(frase)+'</span>'+(dchips?'<div class="v2dcs">'+dchips+'</div>':'')+'</div></header>';
-  h+=recFaixa();
+  h+=recFaixa()+mercFaixa();
   if(travado(eu)) h+='<div class="banner warn" style="margin-top:12px">🔒 Você está <b>travado em '+esc(curUnit().nome)+'</b>: não recebe tarefas daqui até a gerência liberar.</div>';
   h+=installBanner()+pushCard();
   const devs=S.os.filter(o=>inUnit(o)&&o.status==="triagem"&&o.devolvida&&o.devolvida.por===S.me);
@@ -3034,6 +3080,7 @@ function vRecepcaoV2(){
   const tn=turnoDe(), hh=new Date().getHours();
   let h='<div class="v2top"><div><small>'+esc(curUnit().nome)+' · '+(tn==="turno dia"?"turno dia · 08h às 20h":"turno noite · 20h às 08h")+'</small><h1>'+(hh<12?"Bom dia":hh<18?"Boa tarde":"Boa noite")+', '+esc(first(S.me)&&first(S.me)!=="Recepção"?first(S.me):"recepção")+'</h1></div>'+(pill?'<span class="v2pill'+(at||onl.length?"":" off")+'"><i></i>'+esc(pill)+'</span>':'')+'</div>'+installBanner()+pushCard();
   h+=turnoAviso();
+  h+='<button class="mc-btn" data-act="mercNovo">'+li("archive",20,"currentColor",2.2)+'<span><b>Chegou mercadoria</b><small>Foto do pedido e aviso para a gerência</small></span>'+li("chev",16)+'</button>';
   h+='<section class="v2cham"><h2>Chamar manutenção</h2><div class="v2cham-l">Toque na suíte com problema</div><div class="v2su">'+
     list.map((n,i)=>{ const k=sts[i].k, ab=abertoEm.has("S:"+n); return '<button data-act="newAt" data-local="S:'+n+'" class="'+(k==="bloq"?"bloq":ab?"ab":"")+'" aria-label="Suíte '+n+(ab?", já tem chamado":"")+'">'+n+'</button>'; }).join("")+
     '</div><div class="v2cham-r"><button data-act="new">'+li("pin",17)+'Área comum ou outro lugar</button></div><div class="v2leg"><span><i class="ab"></i>já tem chamado</span><span><i class="bloq"></i>fora de venda</span></div></section>';
@@ -3044,6 +3091,8 @@ function vRecepcaoV2(){
     h+='<div class="v2kpi tn"><div><b>'+doTurno.length+'</b><span>chamados no turno</span></div><div class="g"><b>'+resolv+'</b><span>resolvidos</span></div><div><b>'+(med==null?"—":med<1?"<1 min":med+" min")+'</b><span>até ser visto</span></div></div>';
     const paradas=[...new Set(abertos.filter(o=>o.bloqueiaSuite).map(o=>localLabel(o.local)))];
     if(paradas.length) h+='<div class="alert">'+li("door",16)+' Parada para manutenção: '+paradas.map(esc).join(", ")+'</div>'; }
+  { const hojeM=avisosUn().filter(a=>mesmaPessoa(a.por,S.me)||localDate(a.em)===t).filter(a=>(Date.now()-new Date(a.em).getTime())<2*864e5).sort((x,y)=>String(y.em).localeCompare(String(x.em))).slice(0,4);
+    if(hojeM.length) h+='<div class="v2lbl"><span>MERCADORIAS AVISADAS</span></div><div class="mc-l">'+hojeM.map(mercCard).join("")+'</div>'; }
   const lista=abertos.concat(conferir);
   h+='<div class="v2lbl"><span>SEUS CHAMADOS</span>'+(abertos.length?'<span class="v2cnt">'+abertos.length+' em aberto</span>':'')+'</div>';
   h+= lista.length ? '<div class="sp-list">'+lista.map(track).join("")+'</div>' : '<div class="v2vazio sm">'+li("check",26,"currentColor",2.4)+'<b>Nenhum chamado aberto</b><p>Quando acontecer algo, toque na suíte acima.</p></div>';
@@ -3056,7 +3105,7 @@ function painelTopV2(myQ, tri, blocked){
   const pct=feitasMes.length?Math.round(feitasMes.filter(noPrazo).length/feitasMes.length*100):null;
   const cadsV=S.cads.filter(c=>fullAccess()||!c.unidade||allowedUnits().some(u=>u.id===c.unidade));
   const n=tri.length+(cadsV.length?1:0);
-  let h='<div class="v2top g"><div><small>'+esc(dateLong())+' · '+esc(curUnit().nome)+'</small><h1>'+(n?(n===1?"1 coisa precisa de você":n+" coisas precisam de você"):"Tudo em ordem")+'</h1></div></div>'+installBanner()+workBanner();
+  let h=mercFaixa()+'<div class="v2top g"><div><small>'+esc(dateLong())+' · '+esc(curUnit().nome)+'</small><h1>'+(n?(n===1?"1 coisa precisa de você":n+" coisas precisam de você"):"Tudo em ordem")+'</h1></div></div>'+installBanner()+workBanner();
   h+='<div class="v2kpi"><div><b>'+myQ.length+'</b><span>abertas</span></div><div class="'+(lateAll?"y":"")+'"><b>'+lateAll+'</b><span>atrasadas</span></div><div class="g"><b>'+(pct==null?"—":pct+"%")+'</b><span>no prazo · mês</span></div></div>';
   { const nm=muralNovos(); h+='<button class="v2done hist mu-entry" data-act="tab" data-tab="mural">'+li("list",17)+'<span>Mural da manutenção'+(nm?' · <b class="mu-cnt">'+nm+' novidade'+(nm>1?'s':'')+'</b>':'')+'</span><b>Ver</b></button>'; }
   if(n||blocked.length) h+='<div class="v2lbl"><span>PRECISA DE VOCÊ</span></div>';
@@ -3632,7 +3681,7 @@ function closeSheet(){
 function refreshSheet(){
   const el=document.getElementById("sheetIn"); if(!el||!S.form) return;
   const ae=document.activeElement, aid=ae&&ae.id, sel=ae&&ae.selectionStart, sc=el.parentElement.scrollTop, F=S.form;
-  el.innerHTML = F.type==="os" ? sheetOS(F) : F.type==="local" ? sheetLocal(F) : F.type==="prev" ? sheetPrev(F) : F.type==="rot" ? sheetRot(F) : F.type==="aviso" ? sheetAviso(F) : F.type==="foto" ? sheetFoto(F) : F.type==="dev" ? sheetDev(F) : F.type==="ad" ? sheetAD(F) : F.type==="cmp" ? sheetCmp(F) : F.type==="relm" ? sheetRelM(F) : F.type==="fo" ? sheetFO(F) : F.type==="tec" ? sheetTec(F) : F.type==="arq" ? sheetArq(F) : F.type==="cham" ? sheetCham(F) : F.type==="pvitens" ? sheetPrevItens(F) : F.type==="rel" ? sheetRel(F) : F.type==="guia" ? sheetGuia(F) : F.type==="fim" ? sheetFim(F) : F.type==="resetpw" ? sheetResetPw(F) : F.type==="conta" ? sheetConta() : F.type==="senha" ? sheetSenha() : F.type==="tema" ? sheetTema() : F.type==="unit" ? sheetUnit(F) : F.type==="areas" ? sheetAreas() : "";
+  el.innerHTML = F.type==="merc" ? sheetMerc(F) : F.type==="os" ? sheetOS(F) : F.type==="local" ? sheetLocal(F) : F.type==="prev" ? sheetPrev(F) : F.type==="rot" ? sheetRot(F) : F.type==="aviso" ? sheetAviso(F) : F.type==="foto" ? sheetFoto(F) : F.type==="dev" ? sheetDev(F) : F.type==="ad" ? sheetAD(F) : F.type==="cmp" ? sheetCmp(F) : F.type==="relm" ? sheetRelM(F) : F.type==="fo" ? sheetFO(F) : F.type==="tec" ? sheetTec(F) : F.type==="arq" ? sheetArq(F) : F.type==="cham" ? sheetCham(F) : F.type==="pvitens" ? sheetPrevItens(F) : F.type==="rel" ? sheetRel(F) : F.type==="guia" ? sheetGuia(F) : F.type==="fim" ? sheetFim(F) : F.type==="resetpw" ? sheetResetPw(F) : F.type==="conta" ? sheetConta() : F.type==="senha" ? sheetSenha() : F.type==="tema" ? sheetTema() : F.type==="unit" ? sheetUnit(F) : F.type==="areas" ? sheetAreas() : "";
   enhanceSelects(el);
   el.parentElement.scrollTop=sc;
   if(aid){ const n=document.getElementById(aid); if(n){ n.focus({preventScroll:true}); try{ if(sel!=null&&n.setSelectionRange) n.setSelectionRange(sel,sel); }catch(e){} } }
@@ -3864,7 +3913,17 @@ const A = {
   muralF(el){ S.muralF=el.dataset.v; haptic(); render(); },
   muralMais(){ S.muralDias=(S.muralDias||7)>=14?30:14; render(); },
   muralCiente(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=marcarVisto(o, el.dataset.ev); if(c){ write("os",c); haptic(); } },
-  muralTudo(){ const by={}; eventos(S.muralDias||7).filter(e=>!jaVi(e)).forEach(e=>{ const base=by[e.o.id]||e.o; by[e.o.id]=marcarVisto(base, evKey(e)); }); Object.values(by).forEach(c=>c&&write("os",c)); haptic(); toast("Tudo marcado como visto", true); },
+  muralTudo(){ const by={}; eventos(S.muralDias||7).filter(e=>!jaVi(e)&&e.k==="merc").forEach(e=>{ const c=clone(e.a); c.cientes=(c.cientes||[]).concat([{id:S.cpf,cpf:S.cpf,nome:S.me||"",em:nowISO()}]); write("aviso",c); });
+    eventos(S.muralDias||7).filter(e=>!jaVi(e)&&e.k!=="merc").forEach(e=>{ const base=by[e.o.id]||e.o; by[e.o.id]=marcarVisto(base, evKey(e)); }); Object.values(by).forEach(c=>c&&write("os",c)); haptic(); toast("Tudo marcado como visto", true); },
+  mercNovo(){ openSheet({type:"merc", mode:"new", o:{fotos:[]}, pend:[], texto:"", onde:"", manut:false}); },
+  mercOnde(el){ const F=S.form; F.onde=F.onde===el.dataset.v?"":el.dataset.v; haptic(); refreshSheet(); },
+  mercManut(){ const F=S.form; F.manut=!F.manut; haptic(); refreshSheet(); },
+  async mercSend(){ const F=S.form; if(!F||F.sending) return; if(!(F.texto||"").trim()&&!(F.pend||[]).length){ toast("Tire a foto ou escreva o que chegou"); return; }
+    F.sending=true; refreshSheet();
+    const a={id:uid("m"), tipo:"mercadoria", unidade:curUnit().id, texto:(F.texto||"").trim()||"Mercadoria (ver foto)", onde:F.onde||"", para:["gerencia"].concat(F.manut?["manutencao"]:[]), por:S.me||"Recepção", porCpf:S.cpf||"", em:nowISO(), fotos:[], cientes:[]};
+    try{ for(const p of (F.pend||[])){ const f=await uploadFoto(p.blob); S.urls[f.path]=p.url; a.fotos.push(f); } }catch(e){ F.sending=false; refreshSheet(); toast("Não consegui enviar a foto. Tente de novo."); return; }
+    S.form=null; closeSheet(); const pw=write("aviso",a); avisar("mercadoria",a,pw); haptic(); ding(1); toast("Aviso enviado: "+a.texto, true); },
+  mercCiente(el){ const a=(S.avisos||[]).find(x=>x.id===el.dataset.id); if(!a||!S.cpf) return; const c=clone(a); c.cientes=(c.cientes||[]).filter(x=>x.cpf!==S.cpf).concat([{id:S.cpf, cpf:S.cpf, nome:S.me||"", em:nowISO()}]); write("aviso",c); haptic(); toast("Ciente ✓", true); },
   recCobrar(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); c.cobrancas=(c.cobrancas||0)+1; c.ultCobranca=nowISO(); hist(c,"Recepção cobrou ("+c.cobrancas+"x)"); c.atualizadoEm=nowISO(); avisar("cobranca",c,write("os",c)); haptic(); toast("Cobrança enviada para "+(first(c.responsavel)||"a manutenção"), true); },
   recLivre(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); c.suiteLivre={em:nowISO(), por:S.me||"Recepção"}; hist(c,"Recepção liberou a suíte para entrar"); c.atualizadoEm=nowISO(); avisar("livre",c,write("os",c)); haptic(); toast("Avisado: suíte liberada", true); },
   recConf(el){ const o=S.os.find(x=>x.id===el.dataset.id); if(!o) return; const c=clone(o); c.conferido={em:nowISO(), por:S.me||"Recepção"}; hist(c,"Recepção conferiu"); c.atualizadoEm=nowISO(); write("os",c); haptic(); toast("Conferido ✓", true); },
@@ -4186,6 +4245,7 @@ document.addEventListener("input", e=>{
   if(!F) return;
   if(el.dataset.in==="raw"){ F.raw=el.value; applyRaw(F); clearTimeout(A._r); A._r=setTimeout(refreshSheet,260); return; }
   if(el.dataset.in==="cknew"){ F.ck=el.value; return; }
+  if(el.dataset.in==="mercTxt"){ const had=!!(F.texto||"").trim(); F.texto=el.value; const has=!!F.texto.trim(); const b=document.querySelector('[data-act="mercSend"]'); if(b&&had!==has) b.disabled=!(has||(F.pend||[]).length); return; }
   if(el.dataset.in==="note"){ F.note=el.value; return; }
   if(el.dataset.in==="fimsol"){ F.sol=el.value; return; }
   if(el.dataset.in==="rtit"){ F.o.titulo=el.value; F.tq=el.value; const pp=parseText(el.value);
