@@ -2884,7 +2884,7 @@ function mercFaixa(){
   const L=mercPendentes(); if(!L.length) return "";
   return '<section class="mcf"><div class="mcf-h">'+li("archive",17,"currentColor",2.2)+'<b>CHEGOU MERCADORIA</b><span>'+(L.length>1?L.length+" avisos":"confirme que viu")+'</span></div>'+L.slice(0,3).map(a=>
     '<div class="mcf-i">'+mercFoto(a)+'<div class="mcf-t"><b>'+esc(a.texto||"Mercadoria")+'</b><small>'+esc(first(a.por)||"Recepção")+' · '+fmtT(a.em)+(a.onde?' · guardado: '+esc(a.onde):'')+'</small></div><button class="sem-b g" data-act="mercCiente" data-id="'+a.id+'">'+li("check",17,"currentColor",2.6)+'Ciente</button></div>').join("")+
-    (L.length>3?'<button class="v2lk" data-act="tab" data-tab="mural" style="color:#fff">Ver todos no Mural</button>':'')+'</section>';
+    (L.length>3?'<button class="v2lk" data-act="tab" data-tab="mural" style="color:#fff">Ver todos no Diário</button>':'')+'</section>';
 }
 function mercCard(a){
   const ci=(a.cientes||[]);
@@ -2915,21 +2915,28 @@ function eventos(dias){
 }
 function evKey(e){ return e.k+(e.k==="dev"?"@"+e.at:""); }
 function vistoPor(e){ const k=evKey(e); return (e.o.vistos||[]).filter(v=>v&&v.ev===k); }
-function jaVi(e){ if(e.k==="merc") return !S.cpf || mesmaPessoa(e.a.por,S.me) || mercCiente(e.a) || !mercParaMim(e.a); return !S.cpf || mesmaPessoa(autorEv(e),S.me) || vistoPor(e).some(v=>v.cpf===S.cpf); }
+function diarioUlt(){ if(S.diarioUlt!==undefined) return S.diarioUlt; let v=""; try{ v=localStorage.getItem("luvman.diario."+(S.cpf||""))||""; }catch(e){} return v; }
+function diarioMarcar(){ const n=nowISO(); S.diarioUlt=n; try{ localStorage.setItem("luvman.diario."+(S.cpf||""),n); }catch(e){} }
+function jaVi(e){ if(e.k==="merc") return !S.cpf || mesmaPessoa(e.a.por,S.me) || mercCiente(e.a) || !mercParaMim(e.a);
+  if(!S.cpf || mesmaPessoa(autorEv(e),S.me)) return true; const u=diarioUlt(); return !!u && String(e.at)<=u; }
+function jaViAntigo(e){ return !S.cpf || mesmaPessoa(autorEv(e),S.me) || vistoPor(e).some(v=>v.cpf===S.cpf); }
 function muralNovos(){ return eventos(3).filter(e=>!jaVi(e)).length; }
 function vMural(){
   const dias=S.muralDias||7, f=S.muralF||"all", ev=eventos(dias);
   const novos=ev.filter(e=>!jaVi(e)), cnt=k=>ev.filter(e=>e.k===k).length;
-  let h='<div class="v2top"><div><small>'+esc(curUnit().nome)+' · últimos '+dias+' dias</small><h1>Mural</h1></div>'+(novos.length?'<button class="sem-b g" style="min-height:44px" data-act="muralTudo">'+li("check",16,"currentColor",2.6)+'Marcar '+novos.length+' como visto</button>':'')+'</div>';
-  h+='<p class="sub" style="margin-top:6px">Tudo o que foi feito e relatado na manutenção, em um lugar só. Toque em <b>Ciente</b> para mostrar que você viu.</p>';
-  h+='<div class="v2chips" role="group" aria-label="Filtrar">'+[["all","Tudo",ev.length],["novo","Não vistos",novos.length],["done","Feitos",cnt("done")],["oco","Ocorrências",cnt("oco")],["merc","Mercadorias",cnt("merc")],["dev","Devolvidos",cnt("dev")]].filter(x=>x[0]==="all"||x[2]).map(([k,l,c])=>'<button data-act="muralF" data-v="'+k+'" aria-pressed="'+(f===k)+'">'+l+' <i>'+c+'</i></button>').join("")+'</div>';
+  let h='<div class="v2top"><div><small>'+esc(curUnit().nome)+' · últimos '+dias+' dias</small><h1>Diário da manutenção</h1></div></div>';
+  h+='<p class="sub" style="margin-top:6px">Tudo o que foi feito, relatado e recebido, em ordem. '+(novos.length?'<b>'+novos.length+' novidade'+(novos.length>1?'s':'')+'</b> desde a sua última visita.':'Você está em dia.')+'</p>';
+  h+='<div class="v2chips" role="group" aria-label="Filtrar">'+[["all","Tudo",ev.length],["novo","Novos",novos.length],["done","Feitos",cnt("done")],["oco","Ocorrências",cnt("oco")],["merc","Mercadorias",cnt("merc")],["dev","Devolvidos",cnt("dev")]].filter(x=>x[0]==="all"||x[2]).map(([k,l,c])=>'<button data-act="muralF" data-v="'+k+'" aria-pressed="'+(f===k)+'">'+l+' <i>'+c+'</i></button>').join("")+'</div>';
   const vis=ev.filter(e=>f==="all"||(f==="novo"?!jaVi(e):e.k===f));
-  if(!vis.length) return h+'<div class="v2vazio sm">'+li("check",26,"currentColor",2.4)+'<b>'+(f==="novo"?"Você está em dia":"Nada por aqui")+'</b><p>'+(f==="novo"?"Viu tudo o que aconteceu.":"Nenhum registro neste período.")+'</p></div>';
+  // a visita conta como "visto": na próxima vez, só o que chegar depois aparece como novo
+  clearTimeout(vMural._t); vMural._t=setTimeout(()=>{ if(S.tab==="mural"){ diarioMarcar(); updBadge(); } }, 1500);
+  if(!vis.length) return h+'<div class="v2vazio sm">'+li("check",26,"currentColor",2.4)+'<b>Nada por aqui</b><p>Nenhum registro neste período.</p></div>';
   let dia="";
   vis.forEach(e=>{ const d=localDate(e.at); if(d!==dia){ dia=d; h+='<div class="mu-d">'+(d===todayStr()?"Hoje":d===addDays(todayStr(),-1)?"Ontem":fmtD(d))+'</div>'; } h+=muralCard(e); });
   if(dias<30) h+='<button class="btn ghost" style="width:100%;margin-top:14px" data-act="muralMais">Ver mais dias</button>';
   return h;
 }
+function updBadge(){ const nF=document.getElementById("nvFei"); if(!nF) return; const bd=nF.querySelector(".nbadge"); const nn=muralNovos(); if(!nn&&bd) bd.remove(); else if(bd) bd.textContent=nn>9?"9+":nn; }
 function muralCard(e){
   if(e.k==="merc"){ const a=e.a, ci=a.cientes||[], vi=jaVi(e);
     return '<article class="mu mu-mc'+(vi?"":" novo")+'"><div class="mu-h"><span class="mu-i">'+li("archive",17,"currentColor",2.3)+'</span><div class="mu-t"><b>Chegou mercadoria'+(a.onde?' · '+esc(a.onde):'')+'</b><small>'+esc(first(a.por)||"Recepção")+' (recepção) · '+fmtT(a.em)+'</small></div>'+(vi?'':'<em class="mu-n">novo</em>')+'</div><div class="mu-b"><b>'+esc(a.texto)+'</b></div>'+mercFoto(a)+
@@ -2944,7 +2951,7 @@ function muralCard(e){
   const fotos = e.k==="done" ? adMini(ad.antes, ad.depois, o.titulo) : (f1&&fotoSrc(f1.path)?'<button class="mu-ph" data-act="open" data-id="'+o.id+'"><img src="'+esc(fotoSrc(f1.path))+'" alt="Foto do relato"></button>':'');
   return '<article class="mu'+(vi?"":" novo")+' mu-'+K[0]+'"><div class="mu-h"><span class="mu-i">'+li(e.k==="oco"&&o.origem==="recepcao"?"phone":K[1],17,"currentColor",2.3)+'</span><div class="mu-t"><b>'+(e.k==="oco"&&o.origem==="recepcao"?"Chamado":K[2])+' · '+esc(localLabel(o.local))+'</b><small>'+esc(quem)+(e.k==="oco"&&o.origem==="recepcao"?" (recepção)":"")+' · '+fmtT(e.at)+'</small></div>'+(vi?'':'<em class="mu-n">novo</em>')+'</div>'+
     '<button class="mu-b" data-act="open" data-id="'+o.id+'"><b>'+esc(o.titulo||"Sem título")+'</b>'+(txt?'<span>'+esc(txt).slice(0,220)+'</span>':'')+(e.k!=="done"&&isOpen(o)?'<span class="mu-st">'+esc(tagOf(o)[0])+'</span>':'')+'</button>'+fotos+
-    '<div class="mu-f"><span class="mu-v">'+(vp.length?li("check",14,"currentColor",2.6)+'Visto por '+esc(vp.map(v=>first(v.nome)).join(", ")):'Ninguém viu ainda')+'</span>'+(eu||vi?'':'<button class="mu-c" data-act="muralCiente" data-id="'+o.id+'" data-ev="'+esc(evKey(e))+'">Ciente</button>')+'</div></article>';
+    '</article>';
 }
 function marcarVisto(o, ev){ if(!S.cpf) return null; const c=clone(o); c.vistos=(c.vistos||[]).filter(v=>!(v.cpf===S.cpf&&v.ev===ev)).concat([{id:S.cpf+":"+ev, cpf:S.cpf, nome:S.me||"", ev, em:nowISO()}]); return c; }
 /* ===================== LINHA DIRETA RECEPÇÃO ↔ MANUTENÇÃO ===================== */
@@ -3047,7 +3054,7 @@ function vHoje(){
     h+='<p class="v2hint">Toque numa tarefa para fazer ela agora.</p>';
   }
   if(!fz) h+='<button class="v2done hist" data-act="arq">'+li("clock",17)+'<span>Meu histórico de serviços</span><b>Ver</b></button>';
-  { const nm=muralNovos(); h+='<button class="v2done hist" data-act="tab" data-tab="mural">'+li("list",17)+'<span>Mural da manutenção'+(nm?' · <b class="mu-cnt">'+nm+'</b>':'')+'</span><b>Ver</b></button>'; }
+  { const nm=muralNovos(); h+='<button class="v2done hist" data-act="tab" data-tab="mural">'+li("list",17)+'<span>Diário da manutenção'+(nm?' · <b class="mu-cnt">'+nm+'</b>':'')+'</span><b>Ver</b></button>'; }
   if(fz) h+='<button class="v2done" data-act="arq">'+li("check",17,"currentColor",2.6)+'<span>'+fz+(fz>1?" concluídas hoje":" concluída hoje")+'</span><b>Ver</b></button>';
   return h;
 }
@@ -3107,7 +3114,7 @@ function painelTopV2(myQ, tri, blocked){
   const n=tri.length+(cadsV.length?1:0);
   let h=mercFaixa()+'<div class="v2top g"><div><small>'+esc(dateLong())+' · '+esc(curUnit().nome)+'</small><h1>'+(n?(n===1?"1 coisa precisa de você":n+" coisas precisam de você"):"Tudo em ordem")+'</h1></div></div>'+installBanner()+workBanner();
   h+='<div class="v2kpi"><div><b>'+myQ.length+'</b><span>abertas</span></div><div class="'+(lateAll?"y":"")+'"><b>'+lateAll+'</b><span>atrasadas</span></div><div class="g"><b>'+(pct==null?"—":pct+"%")+'</b><span>no prazo · mês</span></div></div>';
-  { const nm=muralNovos(); h+='<button class="v2done hist mu-entry" data-act="tab" data-tab="mural">'+li("list",17)+'<span>Mural da manutenção'+(nm?' · <b class="mu-cnt">'+nm+' novidade'+(nm>1?'s':'')+'</b>':'')+'</span><b>Ver</b></button>'; }
+  { const nm=muralNovos(); h+='<button class="v2done hist mu-entry" data-act="tab" data-tab="mural">'+li("list",17)+'<span>Diário da manutenção'+(nm?' · <b class="mu-cnt">'+nm+' novidade'+(nm>1?'s':'')+'</b>':'')+'</span><b>Ver</b></button>'; }
   if(n||blocked.length) h+='<div class="v2lbl"><span>PRECISA DE VOCÊ</span></div>';
   if(cadsV.length) h+='<button class="alert sec linkalert" data-act="tab" data-tab="equipe">👤 '+cadsV.length+' pedido'+(cadsV.length>1?'s':'')+' de acesso para aprovar ›</button>';
   if(tri.length) h+='<div class="tri-list v2tri">'+tri.slice(0,8).map(triCard).join("")+'</div>'+(tri.length>8?'<p class="v2hint">+'+(tri.length-8)+' para avaliar</p>':'');
@@ -3167,7 +3174,7 @@ function render(){
   if(nc) nc.lastChild.nodeValue= rec ? "Chamar" : "Relatar";
   const v2=isV2(); document.body.classList.toggle("v2", v2);
   const nS=document.getElementById("nvSem"), nF=document.getElementById("nvFei");
-  if(nS) nS.hidden=!(v2&&tec); if(nF){ nF.hidden=!(v2&&rec); nF.lastChild.nodeValue="Mural"; const nn=muralNovos(); let bd=nF.querySelector(".nbadge"); if(nn){ if(!bd){ bd=document.createElement("span"); bd.className="nbadge"; nF.appendChild(bd); } bd.textContent=nn>9?"9+":nn; nF.insertBefore(bd,nF.lastChild); } else if(bd) bd.remove(); }
+  if(nS) nS.hidden=!(v2&&tec); if(nF){ nF.hidden=!(v2&&rec); nF.lastChild.nodeValue="Diário"; const nn=muralNovos(); let bd=nF.querySelector(".nbadge"); if(nn){ if(!bd){ bd=document.createElement("span"); bd.className="nbadge"; nF.appendChild(bd); } bd.textContent=nn>9?"9+":nn; nF.insertBefore(bd,nF.lastChild); } else if(bd) bd.remove(); }
   if(v2&&tec&&pb) pb.lastChild.nodeValue="Hoje";
   if(v2&&(tec||rec)&&ajBtn) ajBtn.lastChild.nodeValue="Eu";
   if(tec||rec) fab.hidden=true;
