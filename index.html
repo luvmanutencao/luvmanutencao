@@ -1930,7 +1930,7 @@ async function handlePhotos(files){
   F.up=(F.up||0)+list.length; refreshSheet();
   for(const file of list){
     try{
-      const blob=await shrink(file,1600,.75);
+      const blob=await shrink(file,1200,.7);
       if(F.mode==="new"){ (F.pend=F.pend||[]).push({blob, url:URL.createObjectURL(blob)}); }
       else { const f=await uploadFoto(blob); S.urls[f.path]=URL.createObjectURL(blob); F.o.fotos=(F.o.fotos||[]).concat([f]); hist(F.o,"Foto adicionada"); commitEdit(); }
     }catch(e){ toast("Não foi possível usar essa foto"); }
@@ -2739,7 +2739,7 @@ async function adFoto(file){
   const F=S.form; if(!F||F.type!=="ad"||!file) return;
   F.busy=true; refreshSheet();
   let f=null;
-  try{ const blob=await shrink(file,1600,.75); f=await uploadFoto(blob); f.fase=F.fase; S.urls[f.path]=URL.createObjectURL(blob); }
+  try{ const blob=await shrink(file,1200,.7); f=await uploadFoto(blob); f.fase=F.fase; S.urls[f.path]=URL.createObjectURL(blob); }
   catch(e){ F.busy=false; refreshSheet(); toast("Sem internet para enviar a foto. Tente de novo ou pule."); return; }
   adFim(F, f);
 }
